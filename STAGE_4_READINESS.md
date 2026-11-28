@@ -366,3 +366,8 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 - The same account's existing CIRCUM and ROTH budgets remain separate entries; the HALO budget's project selector lists only HALO staging. This confirms billing attribution is project-separated, though the billing account is shared.
 - The Rothcross Stripe sandbox is signed in and explicitly shows **Test** mode, but its account-status task says business-owner/director verification is overdue and multiple capabilities are paused. No legal identity was entered or guessed, and no account details, keys, products, or payments were changed. Stripe credential provisioning and hosted payment acceptance remain blocked until the account owner completes its verification task.
 - GitHub Actions run `46085398841` for commit `b89c27c` (the newsletter fix) and PR check `46085402848` both completed successfully. These are source CI checks, not a staging deployment.
+
+### HALO Functions scaling limits — 28 November 2026
+
+- Set Firebase Functions v2 global defaults to London (`europe-west2`), zero minimum instances, two maximum instances per endpoint, 20 concurrent requests per instance, and 256 MiB memory. Reduced all existing three-instance exceptions to the same two-instance ceiling. This constrains future endpoints as well as the current set.
+- Added a manifest-level regression test that loads both the core Functions set and the optional ROTH set and checks their effective region, minimum/maximum instances, concurrency and memory. These are source deployment settings only; no Functions are deployed in staging yet, and the checks do not establish a project-wide aggregate instance quota or an enforced billing cap.

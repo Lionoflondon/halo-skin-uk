@@ -139,6 +139,27 @@ test('core HALO Functions load without ROTH settings and ROTH endpoints appear a
   assert.deepEqual(enabled, { checkout: true, customer: true, financialReconcile: true, rothWallet: true, rothRewards: true, rothSettlements: true, rothCheckout: true, rothRefund: true, orderSecrets: ['STRIPE_SECRET_KEY', 'HALO_ROTH_MERCHANT_SECRET'] });
 });
 
+test('all core and optional HALO endpoints stay in London, scale from zero, and have bounded resources', () => {
+  const functionsDir = path.join(__dirname, '..');
+  const probe = "const f=require('./index'); console.log(JSON.stringify(Object.entries(f).filter(([,fn])=>fn&&fn.__endpoint).map(([name,fn])=>({name,...fn.__endpoint}))))";
+  for (const extra of [{}, {
+    HALO_ROTH_API_ORIGIN: 'https://roth.example',
+    HALO_ROTH_MERCHANT_KEY_ID: 'halo-stage-key',
+    HALO_ROTH_BUSINESS_ID: 'halo-merchant'
+  }]) {
+    const env = { ...process.env, GCLOUD_PROJECT: 'halo-skin-uk-stg', ...extra };
+    const endpoints = JSON.parse(execFileSync(process.execPath, ['-e', probe], { cwd: functionsDir, env, encoding: 'utf8' }));
+    assert.ok(endpoints.length >= 10);
+    for (const endpoint of endpoints) {
+      assert.deepEqual(endpoint.region, ['europe-west2'], endpoint.name);
+      assert.equal(endpoint.minInstances, 0, endpoint.name);
+      assert.ok(endpoint.maxInstances <= 2, endpoint.name);
+      assert.equal(endpoint.concurrency, 20, endpoint.name);
+      assert.equal(endpoint.availableMemoryMb, 256, endpoint.name);
+    }
+  }
+});
+
 test('HALO staging redeploys do not add duplicate secret versions', () => {
   assert.match(workflow, /gcloud secrets versions access latest[\s\S]*cmp -s - "\$current_value"[\s\S]*gcloud secrets versions add/);
   assert.match(workflow, /refusing to add another secret version/);
