@@ -29,7 +29,7 @@ function assertHaloRothStagingApiOrigin(value) {
   return parsed.origin;
 }
 
-function createRothMerchantClient({ baseUrl, keyId, secret, fetchImpl = fetch, clock = () => new Date(), nonceFactory = randomUUID }) {
+function createRothMerchantClient({ baseUrl, keyId, secret, fetchImpl = fetch, clock = () => new Date(), nonceFactory = randomUUID, timeoutMs = 15000 }) {
   const origin = new URL(baseUrl);
   if (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname))) {
     throw new Error('ROTH merchant API requires HTTPS.');
@@ -40,6 +40,9 @@ function createRothMerchantClient({ baseUrl, keyId, secret, fetchImpl = fetch, c
   if (typeof keyId !== 'string' || !keyId.trim() || keyId.length > 200 || /[\r\n]/.test(keyId) ||
       typeof secret !== 'string' || !secret) {
     throw new Error('HALO ROTH merchant credentials are not configured.');
+  }
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 120000) {
+    throw new Error('ROTH request timeout must be between 100 and 120000 milliseconds.');
   }
 
   async function request(method, pathname, body = null) {
@@ -52,19 +55,32 @@ function createRothMerchantClient({ baseUrl, keyId, secret, fetchImpl = fetch, c
     const nonce = nonceFactory();
     const canonical = [method.toUpperCase(), target.pathname, timestamp, nonce, sha256(rawBody)].join('\n');
     const signature = createHmac('sha256', secret).update(canonical).digest('hex');
-    const response = await fetchImpl(target.href, {
-      method: method.toUpperCase(), redirect: 'error',
-      headers: {
-        'X-ROTH-Key-Id': keyId,
-        'X-ROTH-Timestamp': timestamp,
-        'X-ROTH-Nonce': nonce,
-        'X-ROTH-Signature': signature,
-        ...(body === null ? {} : { 'Content-Type': 'application/json' })
-      },
-      ...(body === null ? {} : { body: rawBody })
-    });
+    let response;
+    try {
+      response = await fetchImpl(target.href, {
+        method: method.toUpperCase(), redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+        headers: {
+          'X-ROTH-Key-Id': keyId,
+          'X-ROTH-Timestamp': timestamp,
+          'X-ROTH-Nonce': nonce,
+          'X-ROTH-Signature': signature,
+          ...(body === null ? {} : { 'Content-Type': 'application/json' })
+        },
+        ...(body === null ? {} : { body: rawBody })
+      });
+    } catch (cause) {
+      const timedOut = cause?.name === 'TimeoutError' || cause?.name === 'AbortError';
+      const error = new Error(timedOut ? 'ROTH API request timed out.' : 'ROTH API request could not be completed.', { cause });
+      error.code = timedOut ? 'request_timeout' : 'transport_error';
+      throw error;
+    }
     let payload = {};
-    try { payload = await response.json(); } catch (_) { throw new Error('ROTH returned an unreadable response.'); }
+    try { payload = await response.json(); } catch (cause) {
+      const timedOut = cause?.name === 'TimeoutError' || cause?.name === 'AbortError';
+      const error = new Error(timedOut ? 'ROTH API request timed out.' : 'ROTH returned an unreadable response.', { cause });
+      error.code = timedOut ? 'request_timeout' : 'invalid_response';
+      throw error;
+    }
     if (!response.ok) {
       const error = new Error(String(payload.title || payload.code || `ROTH API returned ${response.status}`));
       error.status = response.status;

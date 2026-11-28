@@ -38,6 +38,36 @@ test('rejects insecure, path-scoped, or credential-free API configuration and un
   assert.throws(() => createRothMerchantClient({ ...options, baseUrl: 'https://roth.example', secret: '' }), /credentials/);
   const client = createRothMerchantClient({ ...options, baseUrl: 'https://roth.example', fetchImpl: async () => response({}) });
   assert.throws(() => client.integration('unknown', {}), /Unsupported/);
+  assert.throws(() => createRothMerchantClient({ ...options, baseUrl: 'https://roth.example', timeoutMs: 99 }), /timeout must be between/);
+  assert.throws(() => createRothMerchantClient({ ...options, baseUrl: 'https://roth.example', timeoutMs: 120001 }), /timeout must be between/);
+});
+
+test('bounds ROTH staging requests and classifies timeouts and transport failures', async () => {
+  const timeoutClient = createRothMerchantClient({
+    baseUrl: 'https://roth.example', keyId: 'id', secret: 'secret', timeoutMs: 100,
+    fetchImpl: (_url, { signal }) => new Promise((resolve, reject) => {
+      const keepAlive = setTimeout(() => resolve(response({})), 1000);
+      signal.addEventListener('abort', () => {
+        clearTimeout(keepAlive);
+        reject(signal.reason);
+      }, { once: true });
+    })
+  });
+  await assert.rejects(timeoutClient.integration('balance', { externalId: 'uid' }), error => {
+    assert.equal(error.code, 'request_timeout');
+    assert.match(error.message, /timed out/);
+    return true;
+  });
+
+  const offlineClient = createRothMerchantClient({
+    baseUrl: 'https://roth.example', keyId: 'id', secret: 'secret',
+    fetchImpl: async () => { throw new TypeError('network detail'); }
+  });
+  await assert.rejects(offlineClient.settlements(), error => {
+    assert.equal(error.code, 'transport_error');
+    assert.equal(error.message, 'ROTH API request could not be completed.');
+    return true;
+  });
 });
 
 test('pins HALO ROTH integration to the verified staging API origin', () => {
