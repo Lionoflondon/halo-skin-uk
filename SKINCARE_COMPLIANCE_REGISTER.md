@@ -1,6 +1,6 @@
 # HALO UK skincare compliance register
 
-Status date: 20 November 2026
+Status date: 28 November 2026
 Scope: products currently displayed in the HALO storefront. This is an evidence register, not a declaration of compliance. No product is marked compliant unless the referenced evidence has been supplied, reviewed and approved by the responsible person.
 
 ## Product evidence
@@ -29,3 +29,10 @@ Sources for the evidence checklist: [Great Britain cosmetics guidance](https://w
 ## Evidence inventory refresh — 26 November 2026
 
 A targeted search of this repository found no product safety assessment, Product Information File, Responsible Person appointment, OPSS notification, ingredient/INCI declaration, or final packaging-label evidence files. No evidence was supplied or reviewed in this refresh. The register remains an evidence checklist only, and all four storefront products remain on commercial launch hold. Evidence held outside this repository has not been inspected.
+
+## Current source and evidence refresh — 28 November 2026
+
+- Rechecked the current HALO repository for product safety assessments, PIFs, UK Responsible Person appointments, ingredient/INCI declarations, OPSS notifications, and final label artwork. No supporting compliance evidence files were found. Product claims substantiation and batch/lot/expiry records were also not supplied for review.
+- The register covers the four catalogued items by their storefront slugs: `lip-peptide-treatment`, `peptide-lip-tint-pink-veil`, `peptide-lip-tint-cocoa-rose`, and `halo-lip-trio`. All remain **Hold — evidence required**. No product is represented as compliant.
+- Current branch code enables ordering only for synthetic staging on the exact HALO staging domains when project ID, explicit checkout enablement, and an App Check site key all match. This is source evidence, not proof of the hosted production release. The previously observed production storefront still served an older cart UI; it has not been changed. Production launch must remain blocked until the owner authorizes the production storefront hold update and compliance evidence is supplied and verified.
+- Evidence held outside this repository has not been inspected. A qualified UK cosmetics Responsible Person or compliance reviewer must record product-specific evidence and sign the release gate before commercial sale.
