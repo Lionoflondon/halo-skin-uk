@@ -38,7 +38,7 @@ const HALO_ADMIN_EMAIL = 'ayojason600@gmail.com';
 
 // Keep every current and future HALO endpoint in London, scale from zero,
 // and cap per-endpoint concurrency and instance growth for the isolated store.
-setGlobalOptions({ region, minInstances: 0, maxInstances: 2, concurrency: 20, memory: '256MiB' });
+setGlobalOptions({ region, minInstances: 0, maxInstances: 1, concurrency: 20, memory: '256MiB' });
 
 class AdminAccessError extends Error {}
 class CustomerAccessError extends Error {}
@@ -179,7 +179,7 @@ function setCors(request, response) {
   return Boolean(origin && allowed.includes(origin));
 }
 
-exports.createCheckoutSession = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [stripeSecret] }, async (request, response) => {
+exports.createCheckoutSession = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to begin checkout.');
@@ -310,7 +310,7 @@ exports.createCheckoutSession = onRequest({ region, invoker: 'public', maxInstan
   }
 });
 
-exports.customerOrders = onRequest({ region, invoker: 'public', maxInstances: 2 }, async (request, response) => {
+exports.customerOrders = onRequest({ region, invoker: 'public', maxInstances: 1 }, async (request, response) => {
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Use GET to view your HALO orders.');
   const bearer = /^Bearer (.+)$/.exec(request.get('authorization') || '');
   if (!bearer) return sendError(response, 401, 'sign_in_required', 'Sign in to view your HALO orders.');
@@ -339,7 +339,7 @@ exports.customerOrders = onRequest({ region, invoker: 'public', maxInstances: 2 
 });
 
 if (rothApiOrigin.value() && rothMerchantKeyId.value() && rothBusinessId.value()) {
-exports.rothLinkStart = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothLinkStart = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -357,7 +357,7 @@ exports.rothLinkStart = onRequest({ region, invoker: 'public', maxInstances: 2, 
   }
 });
 
-exports.rothWallet = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothWallet = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -382,7 +382,7 @@ exports.rothWallet = onRequest({ region, invoker: 'public', maxInstances: 2, tim
   }
 });
 
-exports.createRothOrder = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 60, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.createRothOrder = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 60, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -518,7 +518,7 @@ exports.createRothOrder = onRequest({ region, invoker: 'public', maxInstances: 2
   }
 });
 
-exports.rothIssueReward = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothIssueReward = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This Halo Admin origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -556,7 +556,7 @@ exports.rothIssueReward = onRequest({ region, invoker: 'public', maxInstances: 2
   }
 });
 
-exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This Halo Admin origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -585,7 +585,7 @@ exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 2
   }
 });
 
-exports.requestHaloRothRefund = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.requestHaloRothRefund = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO administrator origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -665,7 +665,7 @@ exports.requestHaloRothRefund = onRequest({ region, invoker: 'public', maxInstan
 });
 }
 
-exports.adminOrders = onRequest({ region, invoker: 'public', maxInstances: 2 }, async (request, response) => {
+exports.adminOrders = onRequest({ region, invoker: 'public', maxInstances: 1 }, async (request, response) => {
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Use GET to list HALO orders.');
   try {
     await requireHaloAdmin(request);
@@ -693,7 +693,7 @@ exports.adminOrders = onRequest({ region, invoker: 'public', maxInstances: 2 }, 
   }
 });
 
-exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
+exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO administrator origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Use GET to load financial reconciliation.');
@@ -742,7 +742,7 @@ exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstanc
   }
 });
 
-exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
+exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO administrator origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to reconcile pending HALO balance transactions.');
@@ -834,7 +834,7 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
 });
 
 exports.updateHaloOrder = onRequest({
-  region, invoker: 'public', maxInstances: 2,
+  region, invoker: 'public', maxInstances: 1,
   secrets: [stripeSecret, ...(rothApiOrigin.value() && rothMerchantKeyId.value() && rothBusinessId.value() ? [rothMerchantSecret] : [])]
 }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to update an order.');
@@ -923,7 +923,7 @@ exports.updateHaloOrder = onRequest({
   }
 });
 
-exports.requestHaloRefund = onRequest({ region, invoker: 'public', maxInstances: 2, secrets: [stripeSecret] }, async (request, response) => {
+exports.requestHaloRefund = onRequest({ region, invoker: 'public', maxInstances: 1, secrets: [stripeSecret] }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to request a refund.');
   try {
     const admin = await requireHaloAdmin(request);
@@ -953,7 +953,7 @@ exports.requestHaloRefund = onRequest({ region, invoker: 'public', maxInstances:
   }
 });
 
-exports.setHaloStockCount = onRequest({ region, invoker: 'public', maxInstances: 2 }, async (request, response) => {
+exports.setHaloStockCount = onRequest({ region, invoker: 'public', maxInstances: 1 }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to record a HALO stock count.');
   try {
     const admin = await requireHaloAdmin(request);
@@ -1001,7 +1001,7 @@ exports.setHaloStockCount = onRequest({ region, invoker: 'public', maxInstances:
   }
 });
 
-exports.getCheckoutStatus = onRequest({ region, invoker: 'public', maxInstances: 2, secrets: [stripeSecret] }, async (request, response) => {
+exports.getCheckoutStatus = onRequest({ region, invoker: 'public', maxInstances: 1, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to check a checkout.');
@@ -1081,7 +1081,7 @@ exports.getCheckoutStatus = onRequest({ region, invoker: 'public', maxInstances:
   } catch (_) { sendError(response, 503, 'status_unavailable', 'Payment status is still being confirmed. Try again shortly.'); }
 });
 
-exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 2, secrets: [stripeSecret, stripeWebhookSecret] }, async (request, response) => {
+exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 1, secrets: [stripeSecret, stripeWebhookSecret] }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Stripe webhooks require POST.');
   let event;
   try {

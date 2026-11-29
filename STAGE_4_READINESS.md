@@ -369,7 +369,7 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 ### HALO Functions scaling limits — 28 November 2026
 
-- Set Firebase Functions v2 global defaults to London (`europe-west2`), zero minimum instances, two maximum instances per endpoint, 20 concurrent requests per instance, and 256 MiB memory. Reduced all existing three-instance exceptions to the same two-instance ceiling. This constrains future endpoints as well as the current set.
+- Set Firebase Functions v2 global defaults to London (`europe-west2`), zero minimum instances, one maximum instance per endpoint, 20 concurrent requests per instance, and 256 MiB memory. Reduced all existing exceptions to the same one-instance ceiling. This constrains future endpoints as well as the current set.
 - Added a manifest-level regression test that loads both the core Functions set and the optional ROTH set and checks their effective region, minimum/maximum instances, concurrency and memory. These are source deployment settings only; no Functions are deployed in staging yet, and the checks do not establish a project-wide aggregate instance quota or an enforced billing cap.
 - Re-read staging Firebase state after the source change: `firebase functions:list --project halo-skin-uk-stg --json` succeeds with an empty result; Hosting remains on release `1795815224384000`, finalized version `04ba6c3111686a1f` from 27 November. No deployment was initiated.
 - The Firestore emulator JAR is cached locally, but Java reports “Unable to locate a Java Runtime.” Dynamic emulator-backed rules tests could not be run; the existing static rules regression tests are source checks only.
@@ -515,3 +515,8 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 - Refreshed Firebase App Check for the HALO staging web app: it remains **Not registered**. No provider or enforcement change was made because provider usage could create charges shared across the Firebase Payment organization and the budget is alert-only, not a spending cap.
 - Re-ran the repository test suite: all 36 storefront tests and 72 Functions tests passed. `git diff --check` passed. The local branch remains `codex/halo-stage4`, four commits ahead of its tracked remote; this continuation did not push changes, deploy services, or mutate production.
 - Hosted payment/refund acceptance remains unavailable until safe Functions IAM and deployment are completed. ROTH merchant credentials and CIRCUM's HALO quote/eligibility/dispatch/tracking contract remain absent. Product commercial hold remains in force for all four SKUs pending verified compliance evidence.
+
+### HALO staging scale limit — 29 November 2026
+
+- Tightened all current HALO Functions and their global v2 defaults from two maximum instances per endpoint to one, retaining zero minimum instances, 20 concurrent requests, 256 MiB memory and London region. This reduces staging backend scaling headroom while preserving the synthetic acceptance flow's configured concurrency.
+- Updated the manifest-level test to assert exactly one maximum instance for every core and optional ROTH endpoint. This is a source-level limit only until a reviewed staging Functions deployment applies it; it does not cap project-wide spend. No cloud resource, IAM, production or payment setting changed.

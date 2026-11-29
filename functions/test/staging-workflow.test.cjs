@@ -155,7 +155,7 @@ test('all core and optional HALO endpoints stay in London, scale from zero, and 
     for (const endpoint of endpoints) {
       assert.deepEqual(endpoint.region, ['europe-west2'], endpoint.name);
       assert.equal(endpoint.minInstances, 0, endpoint.name);
-      assert.ok(endpoint.maxInstances <= 2, endpoint.name);
+      assert.equal(endpoint.maxInstances, 1, endpoint.name);
       assert.equal(endpoint.concurrency, 20, endpoint.name);
       assert.equal(endpoint.availableMemoryMb, 256, endpoint.name);
     }
