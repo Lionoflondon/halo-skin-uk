@@ -409,3 +409,8 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 - Extracted the backend HALO administrator-token policy into a pure helper and made missing, non-numeric, future, or over-five-minute `auth_time` values fail closed. The protected request path still verifies App Check and Firebase token revocation before checking the approved admin email, verified email, second-factor claim and authentication age.
 - Added tests for approved identity and recent MFA, missing/invalid/stale/future timestamps, absent second factor, and wiring to the protected backend check. `npm test` passes **35 storefront tests and 72 Functions tests**; JavaScript syntax and `git diff --check` pass. This is source/CI evidence; no hosted admin sign-in or MFA enrollment was attempted.
+
+### Production boundary refresh — 29 November 2026
+
+- Read-only Firebase Hosting inventory for production project `halo-skin-uk` still identifies `https://halo-skin-uk.web.app` at finalized version `9e611931344645a7`, release `1790920017883000`, last released 2 October 2026. No production Hosting deployment was made.
+- The same read-only CLI call could not list production Functions (`Failed to list functions for halo-skin-uk`). Their current deployed state therefore remains unverified. No attempt was made to enable permissions or change production resources.
