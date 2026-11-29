@@ -42,7 +42,7 @@ Admin writes are protected by `firestore.rules` and restricted to the verified H
 
 Checkout requires a physically recorded stock count and reserves units transactionally. A paid webhook commits the reservation; a verified expired Checkout Session releases it. Every count, reservation, sale and release is separately attributed to HALO in `haloInventoryMovements`. A refund does not automatically add units back to stock: inspect returned goods and record a new physical count.
 
-All Functions are pinned to `europe-west2`, use 256 MiB, start from zero, allow at most 20 concurrent requests per instance, and cap at two instances per endpoint. These limits also apply to future endpoints unless explicitly changed and reviewed. The current staging project has no deployed Functions, so the limits are source configuration until the protected full-staging workflow runs.
+All Functions are pinned to `europe-west2`, use 256 MiB, start from zero, allow at most 20 concurrent requests per instance, and cap at one instance per endpoint. These limits also apply to future endpoints unless explicitly changed and reviewed. The current staging project has no deployed Functions, so the limits are source configuration until the protected full-staging workflow runs.
 
 Until the production Circum service-area endpoint is configured, the local preview resolves the entered postcode through `postcodes.io`, checks its returned region, and validates the entered city against the returned locality. No postcode list is hardcoded.
 
