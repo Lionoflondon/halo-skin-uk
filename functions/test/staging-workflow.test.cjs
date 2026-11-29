@@ -23,6 +23,9 @@ test('HALO deployment stays manual, serialized and behind the staging environmen
   assert.match(workflow, /options:\n          - hosting-only\n          - full-staging\n        default: hosting-only/);
   assert.match(workflow, /group: halo-staging-deploy\n  cancel-in-progress: false/);
   assert.match(workflow, /environment: halo-staging/);
+  assert.match(workflow, /HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT/);
+  assert.match(workflow, /dedicated HALO Functions runtime service account[\s\S]*project default Editor identity/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8'), /serviceAccount: functionsRuntimeServiceAccount/);
   assert.match(workflow, /test "\$PROJECT_ID" != "halo-skin-uk"[\s\S]*test "\$PROJECT_ID" = "halo-skin-uk-stg"/);
   assert.doesNotMatch(workflow, /ROTHCROSS_STRIPE_ACCOUNT_ID|STRIPE_ACCOUNT_ID/);
   assert.match(workflow, /DEPLOY_SCOPE" == "hosting-only"[\s\S]*firebase-tools@[^\s]+ deploy --only hosting --project "\$PROJECT_ID"/);

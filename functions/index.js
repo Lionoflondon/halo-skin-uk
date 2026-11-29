@@ -31,6 +31,7 @@ const rothMerchantKeyId = defineString('HALO_ROTH_MERCHANT_KEY_ID', { default: '
 const rothBusinessId = defineString('HALO_ROTH_BUSINESS_ID', { default: '' });
 const rothMerchantSecret = defineSecret('HALO_ROTH_MERCHANT_SECRET');
 const syntheticStagingCheckout = defineString('HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED', { default: 'false' });
+const functionsRuntimeServiceAccount = defineString('HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT');
 const siteUrl = defineString('HALO_SITE_URL', { default: 'https://haloskinuk.com' });
 const allowedOrigins = defineString('HALO_CHECKOUT_ALLOWED_ORIGINS', { default: 'https://haloskinuk.com,https://www.haloskinuk.com' });
 const region = 'europe-west2';
@@ -38,7 +39,7 @@ const HALO_ADMIN_EMAIL = 'ayojason600@gmail.com';
 
 // Keep every current and future HALO endpoint in London, scale from zero,
 // and cap per-endpoint concurrency and instance growth for the isolated store.
-setGlobalOptions({ region, minInstances: 0, maxInstances: 1, concurrency: 20, memory: '256MiB' });
+setGlobalOptions({ region, minInstances: 0, maxInstances: 1, concurrency: 20, memory: '256MiB', serviceAccount: functionsRuntimeServiceAccount });
 
 class AdminAccessError extends Error {}
 class CustomerAccessError extends Error {}

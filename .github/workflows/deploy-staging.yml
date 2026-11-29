@@ -51,6 +51,7 @@ jobs:
           ROTH_API_ORIGIN: ${{ vars.HALO_ROTH_API_ORIGIN }}
           ROTH_MERCHANT_KEY_ID: ${{ vars.HALO_ROTH_MERCHANT_KEY_ID }}
           ROTH_BUSINESS_ID: ${{ vars.HALO_ROTH_BUSINESS_ID }}
+          FUNCTIONS_RUNTIME_SERVICE_ACCOUNT: ${{ vars.HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT }}
           APP_ID: ${{ vars.HALO_FIREBASE_APP_ID }}
           APPCHECK_SITE_KEY: ${{ vars.HALO_FIREBASE_APPCHECK_SITE_KEY }}
         run: |
@@ -59,6 +60,10 @@ jobs:
           const scope = process.env.DEPLOY_SCOPE;
           if (!['hosting-only', 'full-staging'].includes(scope)) throw new Error('Select a valid HALO staging deployment scope.');
           const fullStaging = scope === 'full-staging';
+          const runtimeServiceAccount = process.env.FUNCTIONS_RUNTIME_SERVICE_ACCOUNT || '';
+          if (fullStaging && !/^[a-z][a-z0-9-]{4,28}[a-z0-9]@halo-skin-uk-stg\.iam\.gserviceaccount\.com$/.test(runtimeServiceAccount)) {
+            throw new Error('Set a dedicated HALO Functions runtime service account in halo-staging; do not use the project default Editor identity.');
+          }
           const rothFields = ['ROTH_API_ORIGIN', 'ROTH_MERCHANT_KEY_ID', 'ROTH_BUSINESS_ID'];
           const rothConfigured = fullStaging && rothFields.some(name => Boolean(process.env[name]));
           if (rothConfigured && rothFields.some(name => !process.env[name])) throw new Error('Complete all HALO ROTH merchant settings, or leave all three unset to deploy core HALO staging without ROTH.');
@@ -83,7 +88,8 @@ jobs:
             const functionEnv = [
               `HALO_SITE_URL=${stagingUrl}`,
               `HALO_CHECKOUT_ALLOWED_ORIGINS=${stagingUrl}`,
-              'HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED=true'
+              'HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED=true',
+              `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT=${runtimeServiceAccount}`
             ];
             if (rothConfigured) functionEnv.push(
               `HALO_ROTH_API_ORIGIN=${rothOrigin.origin}`,
