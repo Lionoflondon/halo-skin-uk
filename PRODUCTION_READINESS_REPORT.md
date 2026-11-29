@@ -6,9 +6,9 @@
 ## Release identity and hosted status
 
 - Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`.
-- Latest pushed commit at this snapshot: `fbddd4d` — accessible Admin TOTP enrollment and sign-in forms. The branch was clean after push.
+- Latest pushed commit at this snapshot: `d9ccf29` — consolidated readiness report. The TOTP implementation is in `fbddd4d`; the branch was clean after push.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
-- The last directly verified GitHub Actions result is run [#203](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46271549450), successful on `e746bc3` (12 seconds). Actions for later documentation and MFA commits were not verified because Codex Browser reported no available browser. No other browser was used.
+- The last directly verified GitHub Actions result is run [#203](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46271549450), successful on `e746bc3` (12 seconds). Actions for later documentation, MFA and consolidated-report commits through `d9ccf29` were not verified because Codex Browser reported no available browser. The 36 storefront and 72 Functions tests passed locally after the report was added. No other browser was used.
 - Local verification after the TOTP change: `npm test` passes 36 storefront and 72 Functions tests; JavaScript syntax checks and `git diff --check` pass. These are source checks, not hosted acceptance.
 
 ## Readiness matrix
