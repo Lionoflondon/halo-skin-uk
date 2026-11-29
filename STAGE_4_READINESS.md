@@ -544,6 +544,12 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 - This source guard does not provision the account or grant its runtime/deploy/build permissions. Full-staging remains blocked pending a reviewed and approved least-privilege IAM plan. No cloud IAM, staging resources, payments, customer records, ROTH, CIRCUM, CORPVS CHRISTI, or production resources were changed.
 - Validation on current source: `npm test` passed 36 storefront and 72 Functions tests; `node --check functions/index.js` and `git diff --check` passed. The source commit is covered by branch CI run `46281496234`.
 
+### HALO Functions IAM review — 29 November 2026
+
+- Reviewed the current official Firebase and Google Cloud documentation in Codex Browser. Firebase recommends a custom runtime service account because default Functions identities have broad permissions. Google documents `cloudfunctions.functions.setIamPolicy` as required to configure unauthenticated HTTP invocation; the predefined Cloud Functions Developer role does not include it.
+- Added [STAGING_IAM_PLAN.md](STAGING_IAM_PLAN.md) describing the staging-only deploy and runtime identities, limited resource scopes, public-invoker requirement, and deployment verification steps. This is an approval-ready proposal, not authorization and not evidence that these permissions are provisioned.
+- No IAM, cloud resource, production, Stripe, ROTH, CIRCUM, or CORPVS CHRISTI changes were made. The existing full-staging guard continues to reject default Editor runtime identities.
+
 ### HALO staging App Check cost review — 29 November 2026
 
 - In the Firebase Console for `halo-skin-uk-stg`, confirmed the HALO web app remains **Not registered**. The reCAPTCHA Classic provider is marked deprecated; the console directs setup to the reCAPTCHA Enterprise / Google Cloud Fraud Defense API. I opened the provider options and cancelled without saving, so registration and enforcement remain unchanged.
