@@ -89,11 +89,13 @@ test('ROTH checkout validates its pinned staging client before the inventory tra
   assert.match(workflow, /rothOrigin\.origin !== 'https:\/\/roth-stage-api-ger4wyyrja-nw\.a\.run\.app'/);
 });
 
-test('HALO Stripe secret injection requires test mode and a London-only replication location', () => {
-  assert.match(workflow, /sk_test_\*\|rk_test_\*/);
-  assert.match(workflow, /--replication-policy=user-managed --locations=europe-west2/);
+test('HALO Stripe secrets stay out of GitHub Actions and require enabled London Secret Manager versions', () => {
+  assert.match(workflow, /verify_london_secret STRIPE_SECRET_KEY/);
+  assert.match(workflow, /verify_london_secret STRIPE_WEBHOOK_SECRET/);
+  assert.match(workflow, /replication\.userManaged\.replicas\.location/);
   assert.match(workflow, /locations" != "europe-west2,"/);
-  assert.doesNotMatch(workflow, /--replication-policy=automatic/);
+  assert.match(workflow, /secrets versions list[\s\S]*filter='state=ENABLED'/);
+  assert.doesNotMatch(workflow, /secrets\.HALO_STRIPE_TEST_SECRET_KEY|secrets\.HALO_STRIPE_WEBHOOK_SECRET|secrets versions access/);
 });
 
 test('HALO ROTH staging is optional for core deployment but all merchant settings are required together', () => {
@@ -101,9 +103,9 @@ test('HALO ROTH staging is optional for core deployment but all merchant setting
   assert.match(workflow, /HALO_ROTH_MERCHANT_KEY_ID/);
   assert.match(workflow, /HALO_ROTH_MERCHANT_SECRET/);
   assert.match(workflow, /HALO_ROTH_BUSINESS_ID/);
-  assert.match(workflow, /write_london_secret HALO_ROTH_MERCHANT_SECRET/);
+  assert.match(workflow, /verify_london_secret HALO_ROTH_MERCHANT_SECRET/);
   assert.match(workflow, /ROTH_API_ORIGIN[\s\S]*ROTH_MERCHANT_KEY_ID[\s\S]*ROTH_BUSINESS_ID/);
-  assert.match(workflow, /Complete all HALO ROTH merchant settings, or leave all three unset/);
+  assert.match(workflow, /Configure all HALO ROTH merchant settings together, or leave them all unset/);
   assert.match(workflow, /rothEnabled: fullStaging && rothConfigured/);
 });
 
@@ -160,9 +162,10 @@ test('all core and optional HALO endpoints stay in London, scale from zero, and 
   }
 });
 
-test('HALO staging redeploys do not add duplicate secret versions', () => {
-  assert.match(workflow, /gcloud secrets versions access latest[\s\S]*cmp -s - "\$current_value"[\s\S]*gcloud secrets versions add/);
-  assert.match(workflow, /refusing to add another secret version/);
+test('HALO staging deploy verifies pre-provisioned secrets without reading or copying secret values', () => {
+  assert.match(workflow, /gcloud secrets describe "\$name"/);
+  assert.match(workflow, /gcloud secrets versions list "\$name"/);
+  assert.doesNotMatch(workflow, /gcloud secrets versions access|STRIPE_SECRET_KEY: \$\{\{ secrets\./);
 });
 
 test('full staging deployment checks hosted auth gates without submitting order or payment data', () => {
