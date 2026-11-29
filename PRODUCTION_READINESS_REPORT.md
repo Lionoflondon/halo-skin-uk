@@ -2,6 +2,13 @@
 
 **Snapshot:** 29 November 2026 (after current Codex Browser, hosted route, quota, backup and provider-cost checks)
 
+### Hosted storefront hold — 29 November 2026
+
+- Commit `bcf10ddc19ec525758ad14d2c667977eb213b263` (`bcf10dd`) passed GitHub Actions run [46286139292](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46286139292), which deployed **Hosting only** to the isolated `halo-skin-uk-stg` project. The hosted URL is [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app).
+- In Codex Browser, the hosted `/\#shop` view showed the commercial hold and staging-preview wording; all four product purchase controls were disabled. No order or payment was created. No production Hosting target or project was deployed.
+- The workflow emitted warnings that API rewrites have no deployed Functions endpoints. This matches the empty Functions inventory and means hosted account, checkout, webhook, refund, admin, ROTH and fulfilment flows remain unaccepted; successful static Hosting publication is not backend readiness.
+- The commit's storefront and Functions suites passed (36 + 72 tests; 108 total) before deployment. This verifies source behavior, not cloud transaction flows.
+
 ### Current continuation note — 29 November 2026
 
 The production URL [haloskinuk.com](https://haloskinuk.com/) was read in Codex Browser. It displays four priced products (£18, £18, £18 and £48), active “Add to bag” controls, and the claim “Same-day London delivery with Circum.” The compliance register keeps all four products on commercial hold, and no HALO-specific CIRCUM contract or same-day eligibility/quote interface has been verified. This visible purchase state conflicts with the documented commercial hold. No purchase control was activated and no production change was made. Disable commercial ordering and remove unsupported delivery claims from the production storefront through the separately authorized production release process before any sale; no live payment was attempted.
@@ -11,7 +18,7 @@ GitHub alert #2 remains dismissed as a false positive for the public Firebase st
 
 ## Release identity and hosted status
 
-- Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`, pushed HEAD `72a2520`. GitHub Actions run [46285125758](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46285125758) passed the `test` job on this commit. The dedicated-runtime guard implementation is `bf84305`.
+- Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`, current pushed HEAD `bcf10ddc19ec525758ad14d2c667977eb213b263`. Hosting-only deployment run [46286139292](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46286139292) succeeded on this commit. GitHub Actions run [46285125758](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46285125758) passed the `test` job on its earlier commit. The dedicated-runtime guard implementation is `bf84305`.
 - GitHub Actions run [46274025091](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46274025091) successfully deployed Hosting only from `e836c2a`; the hosted project is `halo-skin-uk-stg`. PR #2 is merged to `main` as `ecbd12f`. Runtime-guard source check [46281496234](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281496234) passed on `bf84305`; subsequent report-only check [46281664467](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281664467) passed on `55af953`. No production deployment was triggered.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
 - Latest Codex Browser check: the Stripe dashboard is the Rothcross ltd sandbox in Test mode; “Verify your business owners and directors” is overdue and marked as impacting payments and payouts. No Stripe setting was changed.
