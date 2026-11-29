@@ -18,11 +18,11 @@ GitHub alert #2 remains dismissed as a false positive for the public Firebase st
 
 ## Release identity and hosted status
 
-- Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`, current pushed HEAD `a90271a` (security key verification documentation). Hosting-only deployment run [46286139292](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46286139292) succeeded on earlier source commit `bcf10dd`. No deployment has run from `a90271a` or the current uncommitted documentation changes.
+- Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`. The latest verified code and IAM documentation commit before this report correction is `5d4aa4f`; it records the approved staging runtime and deployment IAM work. Hosting-only deployment run [46286139292](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46286139292) succeeded on earlier source commit `bcf10dd`. No deployment has run from `5d4aa4f` or this report correction.
 - GitHub Actions run [46274025091](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46274025091) successfully deployed Hosting only from `e836c2a`; the hosted project is `halo-skin-uk-stg`. PR #2 is merged to `main` as `ecbd12f`. Runtime-guard source check [46281496234](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281496234) passed on `bf84305`; subsequent report-only check [46281664467](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281664467) passed on `55af953`. No production deployment was triggered.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
 - Latest Codex Browser check: the Stripe dashboard is the Rothcross ltd sandbox in Test mode; “Verify your business owners and directors” is overdue and marked as impacting payments and payouts. No Stripe setting was changed.
-- Current source verification: `npm test` passed **36 storefront and 72 Functions tests** (108 total) on the current source after adding a fail-closed requirement for a dedicated staging Functions runtime identity. `git diff --check` also passed. This is source/CI evidence, not hosted acceptance.
+- Current source verification: on 29 November 2026, `npm test` passed **36 storefront and 72 Functions tests** (108 total) at code commit `5d4aa4f`; `git diff --check` passed. This is source evidence, not hosted acceptance.
 
 ## Readiness matrix
 
