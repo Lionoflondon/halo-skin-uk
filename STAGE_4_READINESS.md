@@ -555,3 +555,9 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 - In Firebase Console for `halo-skin-uk-stg`, verified the Firestore database location is `europe-west2` and the database currently contains no collections/data. The deployed Rules editor shows public reads only for published products; admin product writes require the allowlisted email, verified-email claim, and non-empty second-factor claim; all other direct client reads and writes are denied.
 - Firebase Authentication configuration shows Email/Password and Google providers enabled. SMS multi-factor authentication is disabled. HALO's source TOTP enrollment and challenge UI has not been exercised in hosted staging; no user enrollment, sign-in, customer account, or admin action was created in this check.
 - Added these hosted configuration findings to `PRODUCTION_READINESS_REPORT.md`. Rules and provider configuration evidence does not prove customer/API transaction acceptance; App Check is still unregistered and Functions remain absent.
+
+### HALO staging backup and monitoring review — 29 November 2026
+
+- The Firestore Disaster recovery page shows point-in-time recovery disabled and no scheduled backup frequency or retention. The database is currently empty. The console explicitly says scheduled backup data storage is charged; no backup schedule or PITR setting was changed pending a cost bound and recovery plan.
+- Cloud Monitoring Alerting in `halo-skin-uk-stg` currently reports **0 alert policies**, 0 firing alerts and 0 acknowledged alerts. With no deployed Functions, there are no hosted HALO backend error/checkout metrics to alert on yet. No notification channel or alert policy was created.
+- Updated `PRODUCTION_READINESS_REPORT.md` to record these live states. No staging data, billing configuration, backup setting, monitoring policy, notification route, or production resource was changed.
