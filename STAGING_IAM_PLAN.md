@@ -1,13 +1,13 @@
 # HALO staging Functions and backup IAM plan
 
-**Scope:** isolated Firebase project `halo-skin-uk-stg` only. This plan does not authorize or change IAM. Production project `halo-skin-uk` and other Rothcross businesses remain outside scope.
+**Scope:** isolated Firebase project `halo-skin-uk-stg` only. Production project `halo-skin-uk` and other Rothcross businesses remain outside scope. The owner approved the exact Functions IAM plan on 29 November 2026; only the listed staging grants were applied.
 
 ## Identities
 
 | Identity | Purpose | Planned access |
 |---|---|---|
-| `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` | Existing GitHub OIDC deploy identity; already has the previously approved Firebase Hosting Admin role | Keep Hosting Admin. For backend deployment, add Cloud Functions Developer on staging and `iam.serviceAccounts.actAs` only on the dedicated runtime account. Public HTTP function configuration additionally needs `cloudfunctions.functions.setIamPolicy`; use a staging-only custom role with that single permission rather than Cloud Functions Admin. |
-| `halo-functions-runtime@halo-skin-uk-stg.iam.gserviceaccount.com` | Dedicated HALO Functions runtime identity; not yet provisioned | `datastore.user` on staging Firestore, logging write permission for operational logs, and Secret Manager accessor on the two HALO Stripe secrets only. Add access to `HALO_ROTH_MERCHANT_SECRET` only after HALO ROTH registration and approval. Do not grant Editor or a Firebase-wide administrator role. |
+| `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` | Existing GitHub OIDC deploy identity | Has Firebase Hosting Admin and Cloud Functions Developer on staging. `roles/iam.serviceAccountUser` is bound only on the dedicated runtime service account. A staging custom role `projects/halo-skin-uk-stg/roles/haloFunctionsInvokerPolicySetter` was created with only `cloudfunctions.functions.setIamPolicy`; its project IAM binding is still pending because the console role picker did not surface it. |
+| `halo-functions-runtime@halo-skin-uk-stg.iam.gserviceaccount.com` | Dedicated HALO Functions runtime identity | Created with Cloud Datastore User and Logs Writer on staging, and Secret Manager Secret Accessor on only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. No user-managed keys. Add access to `HALO_ROTH_MERCHANT_SECRET` only after HALO ROTH registration and approval. Do not grant Editor or a Firebase-wide administrator role. |
 | Google-managed Cloud Functions / Cloud Build service agents | Platform deployment and build operations | Leave Google-managed service-agent bindings intact. Do not give service-agent roles to the GitHub deploy identity or HALO runtime account. If a deploy attempt identifies a missing build permission, scope it to the Google-managed or dedicated build principal and the staging artifact repository; do not broaden default Compute/App Engine Editor identities. |
 
 ## Deployment sequence after approval
@@ -33,6 +33,10 @@ Google's current [Firestore IAM permissions reference](https://docs.cloud.google
 Proposed boundary: create a staging custom role containing only those three permissions and bind it to `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` in `halo-skin-uk-stg`. Do not use `roles/datastore.backupSchedulesAdmin`, which also grants schedule update/delete and database list; do not grant document access, backup deletion/restore, or any permission in production. The workflow itself is manual, protected by the `halo-staging` environment, and pins project, default database, and London region. This is a reviewable proposal only; no IAM change has been made or is authorized by this plan. The existing schedule is configured and remains active.
 
 ## Evidence and limits
+
+- Browser verification on 29 November 2026 in Google Cloud project `halo-skin-uk-stg`: the named runtime account exists with Cloud Datastore User and Logs Writer; the two HALO Stripe secrets have direct runtime Secret Accessor grants; the GitHub deploy identity has Cloud Functions Developer; and the runtime account's IAM page showed the deploy identity as its service-account user. The custom invoker-policy role was created and lists only `cloudfunctions.functions.setIamPolicy`, but its project binding is not yet confirmed/applied.
+- GitHub repository environment `halo-staging` now has `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT=halo-functions-runtime@halo-skin-uk-stg.iam.gserviceaccount.com`.
+- Full-staging deployment was not dispatched. Its workflow additionally requires `HALO_FIREBASE_APPCHECK_SITE_KEY`, and App Check registration/cost bound remain unresolved. Existing £10 budget notifications are alerts, not a hard spending cap.
 
 - Firebase documents that default Functions service accounts carry broad permissions and that a custom runtime service account can be configured with `serviceAccount`: [Manage functions](https://firebase.google.com/docs/functions/manage-functions#set-service-account).
 - Google documents the Cloud Functions IAM roles and permissions: [Cloud Functions IAM roles](https://docs.cloud.google.com/functions/docs/reference/iam/roles).

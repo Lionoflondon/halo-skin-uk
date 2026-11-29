@@ -1,5 +1,12 @@
 # HALO Stage 4 evidence and remaining gates
 
+## Staging Functions IAM progress — 29 November 2026
+
+- Owner approved the exact staging-only Functions IAM plan. In `halo-skin-uk-stg`, `halo-functions-runtime@halo-skin-uk-stg.iam.gserviceaccount.com` now has Cloud Datastore User and Logs Writer; Secret Manager Secret Accessor is granted directly on HALO's `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` only. No user-managed service-account key was created, and secret payloads were not read.
+- The staging GitHub deploy identity has Cloud Functions Developer. `roles/iam.serviceAccountUser` is bound to it only on the dedicated HALO runtime service account. The staging custom role `haloFunctionsInvokerPolicySetter` was created with exactly one permission, `cloudfunctions.functions.setIamPolicy`; the project binding is still incomplete because the role did not appear in the IAM grant picker. No broad replacement role was granted.
+- GitHub's protected `halo-staging` environment now sets `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT` to the dedicated staging runtime identity.
+- No full-staging deployment was attempted. `.github/workflows/deploy-staging.yml` requires `HALO_FIREBASE_APPCHECK_SITE_KEY` for full staging and validates a registered provider first. App Check remains unregistered; provider pricing/cost guard is not settled, and budget alerts are not a cap. The Functions IAM role binding and App Check/cost gate remain deployment blockers. Production `halo-skin-uk` was untouched.
+
 ## Shared Rothcross Stripe brand isolation — 27 November 2026
 
 - HALO's checkout now requires both Stripe metadata fields `store=halo` and `brand=HALO Skin UK` on Checkout Sessions and PaymentIntents before its webhook, cancellation, refund attribution, or pending-ledger reconciliation will accept a transaction. HALO order, webhook-event, and financial-ledger records remain in HALO-specific Firestore collections; checkout/refund idempotency keys are HALO-prefixed. Tests explicitly reject CORPVS CHRISTI brand metadata and missing brand metadata.
