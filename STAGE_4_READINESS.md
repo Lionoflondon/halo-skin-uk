@@ -419,3 +419,9 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 - GitHub Codex Browser confirms active repository ruleset `Protect HALO main releases` (ID `28337411`) applies to `main`, has an empty bypass list, requires pull requests and the GitHub Actions `test` check, blocks force pushes and branch deletion, and does not require an independent reviewer. The repository has zero collaborators; no reviewer was invited or added.
 - Ruleset settings were saved and GitHub displayed “Ruleset updated.” The ruleset protects `main`; it does not merge the existing draft PR or deploy HALO. No source code, Firebase, Stripe, ROTH, CIRCUM, customer or production state was changed.
+
+### HALO staging Hosting refresh — 29 November 2026
+
+- Deployed **Hosting only** to the explicit project `halo-skin-uk-stg`; Firebase finalized version `4d3cb512759133a5` in release `1795960614615000` at `2026-11-29T13:56:54Z`. The hosted URL remains [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app).
+- Codex Browser reloaded the hosted page and confirmed all four products remain on sales hold and the unavailable newsletter form now clearly says HALO is not collecting email addresses. The earlier live page showed an active signup control; the current release removes that misleading state.
+- Firebase warned that all 16 configured API rewrites lack deployed Function endpoints. This release did not deploy Functions or change Auth, Firestore, Secret Manager, App Check, Stripe, ROTH, CIRCUM, or the production project. No order, payment, account, or customer data was created.
