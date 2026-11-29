@@ -1,15 +1,15 @@
 # HALO production readiness report
 
-**Snapshot:** 29 November 2026  
+**Snapshot:** 29 November 2026 (continuation verification)
 **Decision:** **NOT PRODUCTION READY.** Staging is not accepted for hosted payments or operations. The four skincare products remain on commercial launch hold pending verified compliance evidence. No production deployment, live payment, real customer balance, or customer order was performed as part of this readiness work.
 
 ## Release identity and hosted status
 
 - Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`.
-- Latest pushed commit at this snapshot: `d9ccf29` — consolidated readiness report. The TOTP implementation is in `fbddd4d`; the branch was clean after push.
+- Latest source commit: `44d1f5e` — refreshed readiness report and CI evidence, pushed to `codex/halo-stage4`. GitHub PR #2 is still **Draft**, has no reviewer requirement, has no merge conflicts, and displays **2 successful checks** on the current head. It is intentionally not merged.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
-- The last directly verified GitHub Actions result is run [#203](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46271549450), successful on `e746bc3` (12 seconds). Actions for later documentation, MFA and consolidated-report commits through `d9ccf29` were not verified because Codex Browser reported no available browser. The 36 storefront and 72 Functions tests passed locally after the report was added. No other browser was used.
-- Local verification after the TOTP change: `npm test` passes 36 storefront and 72 Functions tests; JavaScript syntax checks and `git diff --check` pass. These are source checks, not hosted acceptance.
+- Latest Codex Browser check: the Stripe dashboard is the Rothcross ltd sandbox in Test mode; “Verify your business owners and directors” is overdue and marked as impacting payments and payouts. No Stripe setting was changed.
+- `npm test` passes **36 storefront and 72 Functions tests** (108 total); `node --check functions/index.js` and `git diff --check` pass. GitHub PR #2 shows two successful checks on the head. These are source/CI checks, not hosted acceptance.
 
 ## Readiness matrix
 
@@ -35,15 +35,14 @@ The current catalogue contains `demo-1` Lip Peptide Treatment, `demo-2` Peptide 
 
 ## Required work before production consideration
 
-1. Restore authenticated Codex Browser access to verify current Firebase, GitHub and Rothcross Stripe state; maintain the user's browser-only preference.
+1. Complete Rothcross Stripe owner/director verification, then provision HALO-only test and webhook secrets without exposing credentials in GitHub logs.
 2. Confirm billing/budget safeguards and complete approved App Check configuration without exceeding the £10 monthly staging allocation.
-3. Complete Rothcross sandbox owner verification; provision HALO-only Stripe test and webhook secrets in staging Secret Manager.
-4. Register HALO independently with ROTH and obtain the authorized merchant credentials and current integration contract.
+3. Register HALO independently with ROTH and obtain the authorized merchant credentials and current integration contract.
 5. Agree with CIRCUM on HALO merchant quote, eligibility, dispatch, tracking and failure-handling interfaces.
-6. Make the protected staging release/backup workflows available through the approved GitHub release path. Deploy only to `halo-skin-uk-stg`; verify each backend route and a synthetic hosted lifecycle, including payment/refund webhooks, idempotency and ledger reconciliation.
-7. Verify customer account/order history and admin TOTP in hosted staging; complete notifications, monitoring, backup restore and rollback exercises.
-8. Receive and verify product-specific compliance evidence for each formula, pack and claim. Keep all products unavailable for commercial purchase until this evidence and the business release decision are complete.
-9. Perform a final acceptance review. Production changes and live payments remain separately gated by explicit approval.
+5. Make the protected staging release/backup workflows available through the approved GitHub release path. Deploy only to `halo-skin-uk-stg`; verify each backend route and a synthetic hosted lifecycle, including payment/refund webhooks, idempotency and ledger reconciliation.
+6. Verify customer account/order history and admin TOTP in hosted staging; complete notifications, monitoring, backup restore and rollback exercises.
+7. Receive and verify product-specific compliance evidence for each formula, pack and claim. Keep all products unavailable for commercial purchase until this evidence and the business release decision are complete.
+8. Perform final acceptance. Production changes and live payments remain separately gated by explicit approval.
 
 ## Related evidence
 
