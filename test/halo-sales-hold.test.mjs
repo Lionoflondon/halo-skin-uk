@@ -5,6 +5,7 @@ import { isSyntheticStagingSalesEnabled } from '../sales-mode.mjs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const firebaseConfig = readFileSync(new URL('../firebase-config.js', import.meta.url), 'utf8');
+const storefront = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const configuredStaging = {
   hostname: 'halo-skin-uk-stg.web.app',
@@ -25,6 +26,10 @@ test('synthetic sales require the exact isolated HALO staging host, project, App
 });
 
 test('production and hosting-only defaults hold product sales in the storefront', () => {
+  assert.match(storefront, /Commercial sales are paused pending product compliance evidence\./);
+  assert.match(storefront, /Product prices and delivery terms shown are previews only\./);
+  assert.match(storefront, /orders use synthetic test payments only; no commercial order is accepted\./);
+  assert.match(storefront, /Only synthetic test checkout is available in configured staging\./);
   assert.match(firebaseConfig, /window\.HALO_HOSTED_CHECKOUT_ENABLED = false/);
   assert.match(app, /const salesOnHold = !syntheticStagingSalesEnabled/);
   assert.match(app, /if \(!syntheticStagingSalesEnabled \|\| !product/);

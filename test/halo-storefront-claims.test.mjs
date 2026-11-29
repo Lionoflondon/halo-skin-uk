@@ -9,7 +9,11 @@ const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
 test('storefront only describes verified delivery terms and current CIRCUM availability', () => {
   assert.match(html, /Same-day delivery with CIRCUM coming soon/);
-  assert.match(html, /Standard delivery: £2\.99 at checkout/);
+  assert.match(html, /Commercial sales are paused pending product compliance evidence/);
+  assert.match(html, /Product prices and delivery terms shown are previews only/);
+  assert.match(html, /Standard Delivery · Staging preview/);
+  assert.match(html, /Delivery · staging preview/);
+  assert.match(html, /£2\.99/);
   assert.match(html, /Circum Same Day · Unavailable/);
   assert.match(html, /not available for HALO checkout yet/i);
   assert.match(html, /value="circum" disabled/);
