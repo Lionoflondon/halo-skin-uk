@@ -462,3 +462,9 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 ### Dependency advisory check — 29 November 2026
 
 - `npm audit --prefix functions --omit=dev` could not reach `registry.npmjs.org` (`ENOTFOUND`), so current dependency advisories remain unverified. `npm audit --offline --prefix functions --omit=dev` returned 0 vulnerabilities from its local advisory cache; cache freshness is unknown and this is not a substitute for a successful online audit. No dependency versions or lockfiles were changed.
+
+### Administrator TOTP onboarding and challenge UX — 29 November 2026
+
+- Replaced browser `prompt()` interactions in the TOTP enrollment and sign-in challenge with labeled, keyboard-operable forms. Administrators now see the one-time enrollment key inline, confirm it with a current six-digit code, and later complete MFA sign-in through an accessible challenge form. The enrollment secret stays in page memory and is cleared on completion or cancellation. Concurrent sign-in buttons are disabled while an MFA challenge is pending.
+- Updated Admin cache versions and documented first-time TOTP enrollment. Backend MFA and recent-auth-time checks remain authoritative; front-end presentation does not grant access. Error messages cover unsupported factors, recent-login requirements and completed enrollment when sign-out needs a separate action.
+- Verification is source-level only: the static accessibility test checks labels, one-time-code autocomplete, TOTP resolver/enrollment wiring, absence of prompts in the MFA handlers, and cache version. No authenticated hosted TOTP enrollment/sign-in was attempted because current Codex Browser transport is unavailable and staging App Check/provider state remains a gate. A successful Firebase-hosted MFA flow is still required before accepting admin operations.

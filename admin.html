@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Italiana&display=swap">
-    <link rel="stylesheet" href="admin.css?v=2">
+    <link rel="stylesheet" href="admin.css?v=3">
     <link rel="stylesheet" href="logo.css?v=5">
   </head>
   <body>
@@ -34,6 +34,13 @@
         <div class="auth-divider"><span>or</span></div>
         <button class="secondary-button google-sign-in" id="google-sign-in" type="button">Continue with Google</button>
         <p class="form-message" id="login-message" role="status"></p>
+        <form class="auth-form" id="mfa-challenge-form" hidden>
+          <p>Enter the six-digit code from your HALO administrator authenticator app.</p>
+          <label>Authenticator code<input id="mfa-challenge-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+          <button class="primary-button" id="mfa-challenge-submit" type="submit">Verify code</button>
+          <button class="password-reset-button" id="mfa-challenge-cancel" type="button">Cancel sign-in</button>
+          <p class="form-message" id="mfa-challenge-message" role="status" aria-live="polite"></p>
+        </form>
       </section>
 
       <section class="admin-app" id="admin-app" hidden>
@@ -166,13 +173,22 @@
             <p class="form-message" id="password-message" role="status"></p>
           </form>
           <button class="primary-button" id="enrol-authenticator" type="button">Set up authenticator app</button>
-          <p class="form-message" id="authenticator-message" role="status"></p>
+          <div id="authenticator-setup" hidden>
+            <p class="account-intro">Add this setup key to your authenticator app. Keep it private. Enter the current six-digit code to finish enrollment.</p>
+            <output class="mfa-setup-key" id="authenticator-secret" aria-label="Authenticator setup key" aria-live="polite"></output>
+            <form class="auth-form" id="authenticator-form">
+              <label>Authenticator code<input id="authenticator-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+              <button class="primary-button" id="authenticator-confirm" type="submit">Confirm authenticator</button>
+              <button class="password-reset-button" id="authenticator-cancel" type="button">Cancel setup</button>
+            </form>
+          </div>
+          <p class="form-message" id="authenticator-message" role="status" aria-live="polite"></p>
         </section>
       </section>
     </main>
 
     <script src="firebase-config.js"></script>
     <script src="delivery-config.js"></script>
-    <script type="module" src="admin.js?v=11"></script>
+    <script type="module" src="admin.js?v=12"></script>
   </body>
 </html>

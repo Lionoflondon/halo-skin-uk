@@ -76,6 +76,8 @@ let catalogue = [];
 let unsubscribeProducts = null;
 let editingImage = '';
 let financialReconciliationCursor = null;
+let pendingMfaSignIn = null;
+let authenticatorEnrollmentSecret = null;
 
 function message(element, text, state = '') {
   element.textContent = text;
@@ -476,7 +478,9 @@ $('#google-sign-in').addEventListener('click', async () => {
       $('#login-message'),
       needsSetup
         ? 'Google sign-in is not available. Use your Halo admin email and password.'
-        : (error.message || 'Sign-in was not completed.'),
+        : (error.message === 'Authenticator sign-in was cancelled.'
+          ? error.message
+          : (error.message || 'Sign-in was not completed.')),
       'error'
     );
   } finally {
@@ -495,9 +499,13 @@ $('#email-sign-in-form').addEventListener('submit', async event => {
     await completeAdminSignIn(() => signInWithEmailAndPassword(auth, email, password));
     $('#admin-password').value = '';
   } catch (error) {
-    const friendlyMessage = error.code === 'auth/too-many-requests'
-      ? 'Too many attempts. Wait a moment or reset your password.'
-      : 'The email or password was not recognised.';
+    const friendlyMessage = error.message === 'Authenticator sign-in was cancelled.'
+      ? error.message
+      : (error.message === 'No supported authenticator is enrolled.'
+        ? 'This administrator account needs a supported authenticator factor. Contact the HALO owner.'
+        : (error.code === 'auth/too-many-requests'
+          ? 'Too many attempts. Wait a moment or reset your password.'
+          : 'The email or password was not recognised.'));
     message($('#login-message'), friendlyMessage, 'error');
   } finally {
     button.disabled = false;
@@ -512,9 +520,15 @@ async function completeAdminSignIn(signIn) {
     const resolver = getMultiFactorResolver(auth, error);
     const hint = resolver.hints.find(factor => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID);
     if (!hint) throw new Error('No supported authenticator is enrolled.');
-    const code = window.prompt('Enter the six-digit code from your authenticator app.')?.trim();
-    if (!/^\d{6}$/.test(code || '')) throw new Error('Enter a valid authenticator code.');
-    return resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code));
+    return await new Promise((resolve, reject) => {
+      pendingMfaSignIn = { resolver, hint, resolve, reject };
+      $('#email-sign-in').disabled = true;
+      $('#google-sign-in').disabled = true;
+      $('#mfa-challenge-form').hidden = false;
+      $('#mfa-challenge-code').value = '';
+      message($('#mfa-challenge-message'), 'Authenticator verification is required.');
+      $('#mfa-challenge-code').focus();
+    });
   }
 }
 
@@ -526,19 +540,111 @@ $('#enrol-authenticator').addEventListener('click', async event => {
   button.disabled = true;
   try {
     const session = await multiFactor(user).getSession();
-    const secret = await TotpMultiFactorGenerator.generateSecret(session);
-    const code = window.prompt(
-      'Add a time-based account to your authenticator using this setup key, then enter its six-digit code: ' + secret.secretKey
-    )?.trim();
-    if (!/^\d{6}$/.test(code || '')) throw new Error('Setup cancelled or invalid code.');
-    await multiFactor(user).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code), 'HALO admin');
-    await signOut(auth);
-    message($('#login-message'), 'Authenticator enrolled. Sign in again using your code.', 'success');
+    authenticatorEnrollmentSecret = await TotpMultiFactorGenerator.generateSecret(session);
+    $('#authenticator-secret').textContent = authenticatorEnrollmentSecret.secretKey;
+    $('#authenticator-setup').hidden = false;
+    $('#authenticator-code').value = '';
+    message(feedback, 'Setup key created. Confirm a current code to finish enrollment.');
+    $('#authenticator-code').focus();
   } catch (_) {
     message(feedback, 'Authenticator setup did not finish. Sign in again and check that staging supports MFA.', 'error');
   } finally {
+    button.disabled = Boolean(authenticatorEnrollmentSecret);
+  }
+});
+
+$('#authenticator-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const user = auth.currentUser;
+  const code = $('#authenticator-code').value.trim();
+  const button = $('#authenticator-confirm');
+  const feedback = $('#authenticator-message');
+  if (!isAllowedAdmin(user) || !authenticatorEnrollmentSecret) {
+    message(feedback, 'Start authenticator setup again with the authorised administrator account.', 'error');
+    return;
+  }
+  if (!/^\d{6}$/.test(code)) {
+    message(feedback, 'Enter the current six-digit authenticator code.', 'error');
+    return;
+  }
+  button.disabled = true;
+  let enrollmentComplete = false;
+  try {
+    await multiFactor(user).enroll(
+      TotpMultiFactorGenerator.assertionForEnrollment(authenticatorEnrollmentSecret, code),
+      'HALO admin'
+    );
+    enrollmentComplete = true;
+    authenticatorEnrollmentSecret = null;
+    $('#enrol-authenticator').disabled = false;
+    $('#authenticator-secret').textContent = '';
+    $('#authenticator-code').value = '';
+    $('#authenticator-setup').hidden = true;
+    await signOut(auth);
+    message($('#login-message'), 'Authenticator enrolled. Sign in again and verify with your code.', 'success');
+  } catch (error) {
+    const text = enrollmentComplete
+      ? 'Authenticator enrollment is complete. Sign out, then sign in with the new code.'
+      : (error.code === 'auth/requires-recent-login'
+        ? 'For security, sign out and sign in again before starting authenticator setup.'
+        : 'Authenticator enrollment was not confirmed. Check the code and try again.');
+    message(feedback, text, enrollmentComplete ? '' : 'error');
+  } finally {
     button.disabled = false;
   }
+});
+
+$('#authenticator-cancel').addEventListener('click', () => {
+  authenticatorEnrollmentSecret = null;
+  $('#enrol-authenticator').disabled = false;
+  $('#authenticator-secret').textContent = '';
+  $('#authenticator-code').value = '';
+  $('#authenticator-setup').hidden = true;
+  message($('#authenticator-message'), 'Authenticator setup cancelled.');
+});
+
+$('#mfa-challenge-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const pending = pendingMfaSignIn;
+  const code = $('#mfa-challenge-code').value.trim();
+  const button = $('#mfa-challenge-submit');
+  if (!pending) {
+    $('#mfa-challenge-form').hidden = true;
+    message($('#login-message'), 'Start sign-in again to request a new authenticator challenge.', 'error');
+    return;
+  }
+  if (!/^\d{6}$/.test(code)) {
+    message($('#mfa-challenge-message'), 'Enter the current six-digit authenticator code.', 'error');
+    return;
+  }
+  button.disabled = true;
+  try {
+    const user = await pending.resolver.resolveSignIn(
+      TotpMultiFactorGenerator.assertionForSignIn(pending.hint.uid, code)
+    );
+    if (pendingMfaSignIn === pending) pendingMfaSignIn = null;
+    $('#mfa-challenge-form').hidden = true;
+    $('#mfa-challenge-code').value = '';
+    $('#email-sign-in').disabled = false;
+    $('#google-sign-in').disabled = false;
+    pending.resolve(user);
+  } catch (_) {
+    message($('#mfa-challenge-message'), 'That code was not accepted. Check the time on your authenticator and try again.', 'error');
+    $('#mfa-challenge-code').select();
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('#mfa-challenge-cancel').addEventListener('click', () => {
+  const pending = pendingMfaSignIn;
+  pendingMfaSignIn = null;
+  $('#mfa-challenge-form').hidden = true;
+  $('#mfa-challenge-code').value = '';
+  $('#email-sign-in').disabled = false;
+  $('#google-sign-in').disabled = false;
+  message($('#mfa-challenge-message'), '');
+  pending?.reject(new Error('Authenticator sign-in was cancelled.'));
 });
 
 $('#password-reset').addEventListener('click', async () => {

@@ -52,5 +52,17 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
   assert.match(adminJs, /button\.setAttribute\('aria-selected', String\(selected\)\)/);
   assert.match(adminJs, /panel\.hidden = !selected/);
   assert.match(adminJs, /\['ArrowLeft', 'ArrowRight', 'Home', 'End'\]/);
-  assert.match(admin, /admin\.js\?v=11/);
+  assert.match(admin, /admin\.js\?v=12/);
+});
+
+test('administrator MFA enrollment and sign-in use accessible inline TOTP forms', () => {
+  assert.match(admin, /id="mfa-challenge-form"[^>]*hidden/);
+  assert.match(admin, /id="mfa-challenge-code"[^>]*autocomplete="one-time-code"/);
+  assert.match(admin, /id="authenticator-form"/);
+  assert.match(admin, /id="authenticator-code"[^>]*autocomplete="one-time-code"/);
+  assert.match(admin, /id="authenticator-secret"[^>]*aria-live="polite"/);
+  assert.match(adminJs, /resolver\.resolveSignIn\(/);
+  assert.match(adminJs, /multiFactor\(user\)\.enroll\(/);
+  const mfaHandlers = adminJs.slice(adminJs.indexOf('async function completeAdminSignIn'), adminJs.indexOf("$('#password-reset')"));
+  assert.doesNotMatch(mfaHandlers, /window\.prompt/);
 });
