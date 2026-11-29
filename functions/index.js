@@ -20,6 +20,7 @@ const { assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegr
 const { normalizeHaloShippingDetails, processRothOrderPayment, rothOrderFingerprint } = require('./roth-order-core');
 const { isSyntheticStagingCheckoutEnabled } = require('./synthetic-checkout-core');
 const { logHaloServerFailure } = require('./observability-core');
+const { isFreshMfaAdminToken } = require('./admin-access-core');
 
 initializeApp();
 const db = getFirestore();
@@ -51,7 +52,7 @@ async function requireHaloAdmin(request) {
   const match = /^Bearer (.+)$/.exec(request.get('authorization') || '');
   if (!match) throw new AdminAccessError('Sign in to Halo Admin.');
   const token = await getAuth().verifyIdToken(match[1], true);
-  if (token.email !== HALO_ADMIN_EMAIL || token.email_verified !== true || !token.firebase?.sign_in_second_factor || Date.now() / 1000 - Number(token.auth_time || 0) > 300) {
+  if (!isFreshMfaAdminToken(token, { expectedEmail: HALO_ADMIN_EMAIL })) {
     throw new AdminAccessError('A recently authenticated Halo administrator session with MFA is required.');
   }
   return token;

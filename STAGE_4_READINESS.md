@@ -404,3 +404,8 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 - A fresh read-only Firebase CLI inventory scoped to `halo-skin-uk-stg` returns **zero Functions**. The live Hosting channel remains `https://halo-skin-uk-stg.web.app`, release `1795815224384000`, finalized version `04ba6c3111686a1f` from 27 November. The release manifest contains `europe-west2` rewrites for payments, customer/admin, financial and ROTH operations, but absent Functions mean these routes are not active. No deployment was initiated.
 - Commit `ea9e4eb` (central ROTH activation evidence) passed GitHub Actions push run [46204191201](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46204191201). HALO staging source and readiness records are pushed on `codex/halo-stage4`; the open draft PR remains unmerged. No customer checkout or payment was attempted.
+
+### HALO administrator MFA freshness guard — 29 November 2026
+
+- Extracted the backend HALO administrator-token policy into a pure helper and made missing, non-numeric, future, or over-five-minute `auth_time` values fail closed. The protected request path still verifies App Check and Firebase token revocation before checking the approved admin email, verified email, second-factor claim and authentication age.
+- Added tests for approved identity and recent MFA, missing/invalid/stale/future timestamps, absent second factor, and wiring to the protected backend check. `npm test` passes **35 storefront tests and 72 Functions tests**; JavaScript syntax and `git diff --check` pass. This is source/CI evidence; no hosted admin sign-in or MFA enrollment was attempted.
