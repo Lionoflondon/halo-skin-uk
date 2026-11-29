@@ -24,6 +24,10 @@ body {
 
 button, input, select { font: inherit; }
 button { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #12577e;
+  outline-offset: 3px;
+}
 
 .admin-header {
   position: sticky;
@@ -64,6 +68,7 @@ h2 { font-size: clamp(30px, 4vw, 44px); }
 .auth-form { display: grid; gap: 14px; margin-top: 30px; text-align: left; }
 .auth-form label { display: grid; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 600; }
 .auth-form .primary-button { width: 100%; margin-top: 4px; }
+.mfa-setup-key { display: block; margin: 12px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.8); font-family: ui-monospace, monospace; letter-spacing: .08em; overflow-wrap: anywhere; user-select: all; }
 .password-reset-button { margin: 16px auto 0; border: 0; background: transparent; color: var(--deep-blue); cursor: pointer; font-size: 11px; text-decoration: underline; }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--muted); font-size: 10px; text-transform: uppercase; }
 .auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: var(--line); content: ""; }
@@ -94,6 +99,7 @@ h2 { font-size: clamp(30px, 4vw, 44px); }
   justify-content: space-between;
   gap: 24px;
 }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .admin-heading { margin-bottom: 42px; }
 .admin-heading h1 { font-size: clamp(46px, 5vw, 68px); }
 
