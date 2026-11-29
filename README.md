@@ -56,6 +56,8 @@ The supplied campaign imagery is stored in `assets/`. Replace the image paths in
 
 ## Production blockers
 
+All four catalogue entries remain on commercial launch hold pending product-specific evidence. See [COMPLIANCE_REGISTER.md](COMPLIANCE_REGISTER.md) for the evidence checklist and verification log; no product is represented as compliant by the storefront or this repository.
+
 - Stripe test checkout, ROTH full-allocation checkout and tender-specific refund paths exist in source, but remain unhosted and unaccepted because the required Stripe test credentials, App Check registration and independent HALO ROTH merchant credentials are absent. No live mode is supported.
 - Test-only refund initiation and webhook recording are implemented locally, but not hosted-tested. Full provider reconciliation and a financial exception workflow are not implemented.
 - `server/halo-fulfilment.mjs` is an unconnected adapter prototype; no standard dispatch adapter, CIRCUM server-side eligibility integration or payment-to-dispatch recovery worker is wired into the checkout functions. CIRCUM remains HALO's required same-day delivery partner.
