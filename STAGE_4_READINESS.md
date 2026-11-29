@@ -595,3 +595,9 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 - Google Cloud's current Firestore IAM reference enumerates `datastore.databases.getMetadata`, `datastore.backupSchedules.list`, and `datastore.backupSchedules.create` for the workflow's existing-database check and schedule inspection/create operations. The official predefined `roles/datastore.backupSchedulesAdmin` additionally includes update/delete and database-list access; it is broader than required.
 - Updated `STAGING_IAM_PLAN.md` with a staging-only custom role proposal limited to those three permissions for the existing GitHub deploy identity. It grants no Firestore document reads, backup deletion, restore, or production access. No role or permission was granted; the plan awaits explicit approval.
+
+### HALO hosted safeguards and partner integration follow-up — 29 November 2026
+
+- In Codex Browser, rechecked the `halo-skin-uk-stg` Firestore Disaster Recovery page: daily backup retention remains seven days, but the Backups table has no rows. No completed backup or restore is evidenced. Rechecked Cloud Monitoring Alerting: no policies are configured. No alert route or paid monitoring feature was created.
+- GitHub code search in the accessible Lionoflondon repositories returned zero code results for `repo:Lionoflondon/Circum- HALO delivery merchant` and `org:Lionoflondon HALO merchant ROTH`. These searches do not establish absence from every private specification or external service; the documented CIRCUM Sender contract remains CIRCUM-owned and is not HALO integration evidence. HALO-scoped partner interfaces and credentials remain required.
+- Updated the readiness report to distinguish configured backup schedule from actual backup completion, and to record the live zero-policy Monitoring state. No IAM, partner, Stripe, customer, database, or production changes were made.
