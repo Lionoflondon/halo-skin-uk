@@ -414,3 +414,8 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 - Read-only Firebase Hosting inventory for production project `halo-skin-uk` still identifies `https://halo-skin-uk.web.app` at finalized version `9e611931344645a7`, release `1790920017883000`, last released 2 October 2026. No production Hosting deployment was made.
 - The same read-only CLI call could not list production Functions (`Failed to list functions for halo-skin-uk`). Their current deployed state therefore remains unverified. No attempt was made to enable permissions or change production resources.
+
+### HALO main release protection — 29 November 2026
+
+- GitHub Codex Browser confirms active repository ruleset `Protect HALO main releases` (ID `28337411`) applies to `main`, has an empty bypass list, requires pull requests and the GitHub Actions `test` check, blocks force pushes and branch deletion, and does not require an independent reviewer. The repository has zero collaborators; no reviewer was invited or added.
+- Ruleset settings were saved and GitHub displayed “Ruleset updated.” The ruleset protects `main`; it does not merge the existing draft PR or deploy HALO. No source code, Firebase, Stripe, ROTH, CIRCUM, customer or production state was changed.
