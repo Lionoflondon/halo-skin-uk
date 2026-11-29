@@ -5,8 +5,8 @@
 
 ## Release identity and hosted status
 
-- Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`, current commit `bf84305` (`security(halo): require dedicated staging runtime identity`).
-- GitHub Actions run [46274025091](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46274025091) successfully deployed Hosting only from `e836c2a`; the hosted project is `halo-skin-uk-stg`. PR #2 is merged to `main` as `ecbd12f`. The latest branch check [46281496234](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281496234) passed on `bf84305`. The current branch is pushed; no production deployment was triggered.
+- Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`; the dedicated-runtime guard implementation is `bf84305`, followed by report refreshes `55af953` and later documentation commits.
+- GitHub Actions run [46274025091](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46274025091) successfully deployed Hosting only from `e836c2a`; the hosted project is `halo-skin-uk-stg`. PR #2 is merged to `main` as `ecbd12f`. Runtime-guard source check [46281496234](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281496234) passed on `bf84305`; subsequent report-only check [46281664467](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281664467) passed on `55af953`. No production deployment was triggered.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
 - Latest Codex Browser check: the Stripe dashboard is the Rothcross ltd sandbox in Test mode; “Verify your business owners and directors” is overdue and marked as impacting payments and payouts. No Stripe setting was changed.
 - Current source verification: `npm test` passed **36 storefront and 72 Functions tests** (108 total) on the current source after adding a fail-closed requirement for a dedicated staging Functions runtime identity. `git diff --check` also passed. This is source/CI evidence, not hosted acceptance.
