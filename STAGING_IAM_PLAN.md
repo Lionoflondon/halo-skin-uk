@@ -1,4 +1,4 @@
-# HALO staging Functions IAM plan
+# HALO staging Functions and backup IAM plan
 
 **Scope:** isolated Firebase project `halo-skin-uk-stg` only. This plan does not authorize or change IAM. Production project `halo-skin-uk` and other Rothcross businesses remain outside scope.
 
@@ -17,6 +17,20 @@
 3. Set the GitHub `halo-staging` environment variable `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT` to the runtime account. The workflow validates the account is in `halo-skin-uk-stg`; source config applies it to every Function.
 4. Run the manual full-staging workflow only after App Check is registered and its cost bound is accepted. Confirm the workflow targets `halo-skin-uk-stg`, then verify each deployed Function's runtime identity and invocation policy before any hosted synthetic checkout.
 5. If deployment needs any permission outside this plan, stop and inspect the specific denied permission before granting access. Never use the project default Compute or App Engine account while they hold legacy Editor.
+
+## Separate backup-workflow access proposal
+
+The manual `backup-staging.yml` workflow uses the same GitHub deploy service account, but backup maintenance is independent of Functions deployment. Three workflow dispatches were attempted on 29 November: `main` was rejected by the protected `halo-staging` environment; the next two dispatches on allowed `codex/halo-stage4` reached validation and failed because the account cannot inspect the Firestore database. All stopped before schedule mutation.
+
+Google's current [Firestore IAM permissions reference](https://docs.cloud.google.com/firestore/native/docs/security/iam) defines the exact needed permissions:
+
+| Permission | Workflow operation | Data access |
+|---|---|---|
+| `datastore.databases.getMetadata` | Confirm the existing database location | Database metadata only |
+| `datastore.backupSchedules.list` | Inspect and verify the daily schedule | Schedule metadata only |
+| `datastore.backupSchedules.create` | Create the fixed daily seven-day schedule if absent | Creates a schedule; does not read documents or update/delete existing schedules |
+
+Proposed boundary: create a staging custom role containing only those three permissions and bind it to `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` in `halo-skin-uk-stg`. Do not use `roles/datastore.backupSchedulesAdmin`, which also grants schedule update/delete and database list; do not grant document access, backup deletion/restore, or any permission in production. The workflow itself is manual, protected by the `halo-staging` environment, and pins project, default database, and London region. This is a reviewable proposal only; no IAM change has been made or is authorized by this plan. The existing schedule is configured and remains active.
 
 ## Evidence and limits
 

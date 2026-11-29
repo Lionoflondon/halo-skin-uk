@@ -42,6 +42,14 @@ The key was not rotated. The review found it to be the expected public Firebase 
 
 GitHub alert #1 remains open and is outside this staging remediation. It is associated with HALO's separate production Firebase browser key; production restrictions have not been changed.
 
+## Live Codex Browser verification — 29 November 2026
+
+- GitHub alert #2 still shows **Dismissed** as a false positive. GitHub identifies the finding as a `google_api_key` in the HALO staging Firebase browser configuration; the displayed credential validity remains **Unknown**. No alert state was changed.
+- Google Cloud credentials for `halo-skin-uk-stg` identify the credential as Firebase's auto-created Browser key. The current key settings show **Websites** application restriction to exactly the two HALO staging Hosting origins (`halo-skin-uk-stg.web.app` and `halo-skin-uk-stg.firebaseapp.com`) and API restrictions to **24 Firebase/Firebase-associated APIs**. No key value was copied into the report. Current Cloud Monitoring query filtered to this key's credential ID covers 15–29 November and shows only 2xx Firestore and Firebase Extensions series, with a chart maximum of 0.005 requests/second. These metrics do not provide caller or referrer identity; they cannot prove that every request came from a legitimate browser.
+- The live Firebase App Check page continues to show **HALO Staging Web: Not registered**. This is a separate control gap; no App Check provider was configured.
+- The Firebase Payment billing view shows **£5.65 total account cost** for the current month. The project-specific `HALO staging £10 monthly` budget shows **£0.00/£10.00**, with 50%, 80% and 100% alert thresholds and spend cap **Not applicable**. Other visible project budgets include CIRCUM at £5.44/£15 and ROTH staging at £0.22/£20, which are separate project entries. No unexpected HALO project charge is evidenced; budget alerts do not stop spend.
+- Conclusion remains `false_positive`; rotation is not indicated for this public, referrer/API-restricted Firebase web configuration. This does not imply App Check protection or caller attribution. No credential, rules, budget, App Check, production, Stripe, ROTH or CIRCUM setting was changed.
+
 ## Current-state follow-up — 26 November 2026
 
 - GitHub API read confirms alert #2 is still `resolved` as `false_positive`, resolved by `Lionoflondon` on 25 November. The alert location is `firebase-config.js:5`; the alert's historical blob contains the staging Firebase browser key, and the current branch still contains the same public Firebase web configuration. No key value is copied into this report.
