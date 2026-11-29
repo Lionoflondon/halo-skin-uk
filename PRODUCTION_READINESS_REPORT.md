@@ -1,12 +1,12 @@
 # HALO production readiness report
 
-**Snapshot:** 29 November 2026 (continuation verification)
+**Snapshot:** 29 November 2026 (after merge and staging workflow dispatch)
 **Decision:** **NOT PRODUCTION READY.** Staging is not accepted for hosted payments or operations. The four skincare products remain on commercial launch hold pending verified compliance evidence. No production deployment, live payment, real customer balance, or customer order was performed as part of this readiness work.
 
 ## Release identity and hosted status
 
 - Repository: `Lionoflondon/halo-skin-uk`, branch `codex/halo-stage4`.
-- Latest source commit: `44d1f5e` — refreshed readiness report and CI evidence, pushed to `codex/halo-stage4`. GitHub PR #2 is still **Draft**, has no reviewer requirement, has no merge conflicts, and displays **2 successful checks** on the current head. It is intentionally not merged.
+- Latest staging-branch source commit: `e836c2a` — staging Hosting refresh evidence, pushed to `codex/halo-stage4`. GitHub PR #2 was merged to `main` as `ecbd12f` after the user confirmed no additional reviewer was needed. GitHub reported two successful checks at merge. This was a source merge only; no production deployment was triggered.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
 - Latest Codex Browser check: the Stripe dashboard is the Rothcross ltd sandbox in Test mode; “Verify your business owners and directors” is overdue and marked as impacting payments and payouts. No Stripe setting was changed.
 - `npm test` passes **36 storefront and 72 Functions tests** (108 total); `node --check functions/index.js` and `git diff --check` pass. GitHub PR #2 shows two successful checks on the head. These are source/CI checks, not hosted acceptance.
@@ -26,7 +26,7 @@
 | Admin, stock and MFA | Admin catalogue, stock count, order/refund controls and server-side MFA freshness checks exist in source. Commit `fbddd4d` adds labeled TOTP enrollment and challenge forms. Firestore and admin APIs enforce verified identity and MFA on protected writes/actions. | **Source-tested only.** No hosted TOTP enrollment/sign-in, inventory count, refund or admin action was accepted. The Firebase MFA provider and App Check gates must be verified in staging. |
 | Monitoring and incident response | Functions emit safe structured error codes for server failures. | **Incomplete.** No hosted alert policy, notification route, incident runbook, or operational response exercise is verified. |
 | Backup and recovery | Manual staging-only workflow and idempotent seven-day backup setup script exist and are tested locally. | **Not active / not recovered.** No schedule or restore drill is verified. The workflow needs to be available through the protected release path before running against staging. |
-| Release and rollback | `main` is protected by PR and passing `test`; staging workflow is manual, scoped to `codex/halo-stage4`, and serialized. Reviewer gate was removed at the user's request. | **Incomplete.** The PR remains draft/unmerged in the last verified GitHub view. Production release and tested rollback are absent. Do not deploy or modify production without explicit approval. |
+| Release and rollback | `main` is protected by PR and passing `test`; staging workflow is manual, scoped to `codex/halo-stage4`, and serialized. Reviewer gate was removed at the user's request. After the user approved the minimum `roles/firebasehosting.admin` grant on `halo-skin-uk-stg`, workflow run [46274025091](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46274025091) succeeded for `hosting-only` on `e836c2a`; the hosted storefront was refreshed and rechecked. | **Partially complete.** Staging Hosting deployment is verified. Backend deployment, production release and tested rollback are absent. Do not deploy or modify production without explicit approval. |
 | Skincare compliance | [COMPLIANCE_REGISTER.md](COMPLIANCE_REGISTER.md) lists the four current catalogue entries and required evidence. | **Launch hold.** Responsible Person details, safety assessments, PIFs, ingredient declarations, final labels, claims support, product notifications and manufacturing evidence have not been supplied or verified. The register is not legal certification. |
 
 ## Product compliance register status
@@ -38,8 +38,8 @@ The current catalogue contains `demo-1` Lip Peptide Treatment, `demo-2` Peptide 
 1. Complete Rothcross Stripe owner/director verification, then provision HALO-only test and webhook secrets without exposing credentials in GitHub logs.
 2. Confirm billing/budget safeguards and complete approved App Check configuration without exceeding the £10 monthly staging allocation.
 3. Register HALO independently with ROTH and obtain the authorized merchant credentials and current integration contract.
-5. Agree with CIRCUM on HALO merchant quote, eligibility, dispatch, tracking and failure-handling interfaces.
-5. Make the protected staging release/backup workflows available through the approved GitHub release path. Deploy only to `halo-skin-uk-stg`; verify each backend route and a synthetic hosted lifecycle, including payment/refund webhooks, idempotency and ledger reconciliation.
+4. Agree with CIRCUM on HALO merchant quote, eligibility, dispatch, tracking and failure-handling interfaces.
+5. Complete hosted synthetic payment/refund/webhook idempotency and ledger reconciliation after the required staging secrets and merchant registrations are provisioned.
 6. Verify customer account/order history and admin TOTP in hosted staging; complete notifications, monitoring, backup restore and rollback exercises.
 7. Receive and verify product-specific compliance evidence for each formula, pack and claim. Keep all products unavailable for commercial purchase until this evidence and the business release decision are complete.
 8. Perform final acceptance. Production changes and live payments remain separately gated by explicit approval.
