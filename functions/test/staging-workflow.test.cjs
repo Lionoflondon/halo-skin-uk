@@ -78,8 +78,27 @@ test('hosting-only releases keep payments closed until the full staging configur
   const rothCheckout = functions.slice(functions.indexOf('exports.createRothOrder ='), functions.indexOf('exports.rothIssueReward ='));
   assert.ok(cardCheckout.indexOf("'checkout_disabled'") < cardCheckout.indexOf('db.runTransaction'));
   assert.ok(rothCheckout.indexOf("'checkout_disabled'") < rothCheckout.indexOf('db.runTransaction'));
-  assert.match(app, /if \(!syntheticStagingSalesEnabled \|\| !endpoint\)/);
+  assert.match(app, /if \(!testCheckoutEnabled \|\| !endpoint\)/);
   assert.match(firebaseConfig, /window\.HALO_HOSTED_CHECKOUT_ENABLED = false/);
+});
+
+test('staging API CORS permits only the HALO storefront domains for test checkout', () => {
+  assert.match(workflow, /HALO_CHECKOUT_ALLOWED_ORIGINS=\$\{stagingUrl\},https:\/\/haloskinuk\.com,https:\/\/www\.haloskinuk\.com/);
+  assert.match(workflow, /window\.HALO_TEST_MODE_ON_PRODUCTION = false/);
+});
+
+test('production test-mode release targets Hosting only and pins all payment work to HALO staging', () => {
+  const release = fs.readFileSync(path.join(__dirname, '../../.github/workflows/deploy-production-test-mode.yml'), 'utf8');
+  const configBuilder = fs.readFileSync(path.join(__dirname, '../../scripts/halo-production-test-config.mjs'), 'utf8');
+  assert.match(release, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(release, /deploy --only hosting --project halo-skin-uk/);
+  assert.doesNotMatch(release, /--only[^\n]*functions/);
+  assert.match(release, /HALO_STRIPE_MODE: test/);
+  assert.match(configBuilder, /HALO_TEST_BACKEND_PROJECT_ID !== 'halo-skin-uk-stg'/);
+  assert.match(configBuilder, /env\.HALO_STRIPE_MODE !== 'test'/);
+  assert.match(configBuilder, /window\.HALO_TEST_MODE_ON_PRODUCTION = true/);
+  assert.match(configBuilder, /apiOrigin: apiOrigin\.origin/);
+  assert.doesNotMatch(configBuilder, /STRIPE_(?:SECRET_KEY|WEBHOOK_SECRET)/);
 });
 
 test('ROTH checkout validates its pinned staging client before the inventory transaction', () => {

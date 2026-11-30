@@ -19,3 +19,4 @@ window.HALO_FIREBASE_CONFIG = haloIsStaging ? {
 
 window.HALO_ADMIN_EMAILS = ['ayojason600@gmail.com'];
 window.HALO_HOSTED_CHECKOUT_ENABLED = false;
+window.HALO_TEST_MODE_ON_PRODUCTION = false;

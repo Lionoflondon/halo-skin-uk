@@ -1,20 +1,31 @@
 # HALO production readiness report
 
-**Snapshot:** 29 November 2026 (after the approved staging Functions IAM work; hosted app remains at the last verified Hosting-only release)
+**Snapshot:** 30 November 2026 (owner-directed Stripe test-mode storefront work in progress; no new deployment)
 
-### Hosted storefront hold — 29 November 2026
+### Owner-directed checkout implementation — 30 November 2026
+
+- The owner instructed that the store, Add to Bag and checkout remain available, while Stripe live payment is not allowed; use test mode only. Commercial readiness remains owner-controlled and is not decided by this report or the compliance register.
+- Local source now keeps the production storefront cart active and adds a guarded production Hosting workflow. The workflow targets `halo-skin-uk` Hosting only, builds Firebase/API configuration fixed to the isolated `halo-skin-uk-stg` backend, requires `HALO_STRIPE_MODE=test`, and contains no production Functions or Stripe secret deployment. The `rothEnabled` setting is false to keep ROTH redemption out of this narrow test checkout release.
+- Browser source gates permit test checkout on the public HALO domains only when the build explicitly sets the owner-directed test-mode flag and uses staging Firebase, checkout and App Check config. Server-side checkout remains in the isolated staging Functions project, whose source rejects live-mode events. Live Stripe credentials are not used or enabled.
+- Verification on this worktree: storefront/config tests 39/39; Functions/backend tests 74/74; `git diff --check` passed. No order or payment was created. Changes are uncommitted and not deployed. The protected workflow's GitHub environment and deployment identity are not configured/verified here.
+- Remaining stage 2 action: complete the previously approved staging Functions IAM binding and dispatch the staging backend workflow. App Check registration remains a gate; its possible shared-account overage approval is pending. Codex Browser returned no available browser tabs during this continuation, so no console action or hosted acceptance was performed.
+
+### Hosted storefront observation — 29 November 2026
 
 - Commit `bcf10ddc19ec525758ad14d2c667977eb213b263` (`bcf10dd`) passed GitHub Actions run [46286139292](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46286139292), which deployed **Hosting only** to the isolated `halo-skin-uk-stg` project. The hosted URL is [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app).
-- In Codex Browser, the hosted `/\#shop` view showed the commercial hold and staging-preview wording; all four product purchase controls were disabled. No order or payment was created. No production Hosting target or project was deployed.
-- The workflow emitted warnings that API rewrites have no deployed Functions endpoints. This matches the empty Functions inventory and means hosted account, checkout, webhook, refund, admin, ROTH and fulfilment flows remain unaccepted; successful static Hosting publication is not backend readiness.
-- The commit's storefront and Functions suites passed (36 + 72 tests; 108 total) before deployment. This verifies source behavior, not cloud transaction flows.
+- The then-current hosted `/\#shop` view showed the previous hold wording and disabled purchase controls. No order or payment was created. That hold wording has since been superseded by the owner's 30 November direction.
+- The workflow emitted warnings that API rewrites have no deployed Functions endpoints. Hosted account, checkout, webhook, refund, admin, ROTH and fulfilment flows remain unaccepted.
+- That deployment's suites passed 36 storefront and 72 Functions tests; this verifies source behavior, not cloud transaction flows.
 
-### Current continuation note — 29 November 2026
+### Owner direction and current implementation — 30 November 2026
 
-The production URL [haloskinuk.com](https://haloskinuk.com/) was read in Codex Browser. It displays four priced products (£18, £18, £18 and £48), active “Add to bag” controls, and the claim “Same-day London delivery with Circum.” The compliance register keeps all four products on commercial hold, and no HALO-specific CIRCUM contract or same-day eligibility/quote interface has been verified. This visible purchase state conflicts with the documented commercial hold. No purchase control was activated and no production change was made. Disable commercial ordering and remove unsupported delivery claims from the production storefront through the separately authorized production release process before any sale; no live payment was attempted.
+The owner directed that the production store, Add to Bag and checkout remain active, use Rothcross Stripe **test mode only**, and never turn on Stripe live billing. The owner alone decides what counts as commercially ready; this report and the evidence register do not impose a product hold.
 
-GitHub alert #2 remains dismissed as a false positive for the public Firebase staging web key. This Codex Browser pass confirmed the Firebase-created Browser key exists with HTTP referrer and 24 API restrictions, but the console did not open its key-details panel. Its exact current restrictions therefore rely on the immediately preceding documented authenticated check, which listed only the two HALO staging domains. The selected key-filtered Monitoring chart showed low Firestore/Firebase Extensions request volume but no caller attribution. App Check remains unregistered. No key rotation, alert mutation or production/staging security setting was changed; see [SECURITY_ALERT_2_REMEDIATION.md](SECURITY_ALERT_2_REMEDIATION.md) for evidence limits.
-**Decision:** **NOT PRODUCTION READY.** Staging is not accepted for hosted payments or operations. The four skincare products remain on commercial launch hold pending verified compliance evidence. No production deployment, live payment, real customer balance, or customer order was performed as part of this readiness work.
+The production project `halo-skin-uk` is on Firebase Spark, so this implementation keeps the existing production Hosting surface and sends the storefront’s test-mode Firebase/API traffic to the isolated `halo-skin-uk-stg` project. The new test-mode release workflow deploys Hosting only to production and pins the backend to HALO staging; it cannot deploy Functions or live Stripe credentials to production. The changes are source-only so far and have not been deployed. The staging Functions and App Check gates are still unresolved.
+
+GitHub alert #2 remains dismissed as a false positive for the public Firebase staging web key. The previously recorded referrer/API restrictions and usage chart are limited evidence; the chart does not attribute callers. App Check remains unregistered. See [SECURITY_ALERT_2_REMEDIATION.md](SECURITY_ALERT_2_REMEDIATION.md).
+
+**Technical evidence status:** production test-mode checkout is not hosted or accepted yet. This is an engineering status only; the owner determines product/business readiness. No live Stripe payment was initiated.
 
 ## Release identity and hosted status
 
@@ -22,7 +33,7 @@ GitHub alert #2 remains dismissed as a false positive for the public Firebase st
 - GitHub Actions run [46274025091](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46274025091) successfully deployed Hosting only from `e836c2a`; the hosted project is `halo-skin-uk-stg`. PR #2 is merged to `main` as `ecbd12f`. Runtime-guard source check [46281496234](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281496234) passed on `bf84305`; subsequent report-only check [46281664467](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46281664467) passed on `55af953`. No production deployment was triggered.
 - Staging URL: [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The hosted storefront was observed with product purchase controls disabled; `/admin` displayed the sign-in screen. These page checks do not establish that backend APIs work.
 - Latest Codex Browser check: the Stripe dashboard is the Rothcross ltd sandbox in Test mode; “Verify your business owners and directors” is overdue and marked as impacting payments and payouts. No Stripe setting was changed.
-- Current source verification: on 29 November 2026, `npm test` passed **36 storefront and 72 Functions tests** (108 total) at code commit `5d4aa4f`; `git diff --check` passed. This is source evidence, not hosted acceptance.
+- Current source verification: on 30 November 2026, `npm test` passed **39 storefront and 74 Functions tests** (113 total) on the current working tree; `git diff --check` passed. The working changes enable Add to Bag and constrain the production-domain checkout to the isolated Stripe test backend. This is source evidence; none of these changes has been deployed.
 
 ## Readiness matrix
 
@@ -43,13 +54,13 @@ GitHub alert #2 remains dismissed as a false positive for the public Firebase st
 | Monitoring and incident response | A fresh 29 Nov 2026 Codex Browser check of `halo-skin-uk-stg` Cloud Monitoring shows no alert policies. Functions emit safe structured error codes in source; no Functions are deployed to produce hosted signals. | **Incomplete.** No hosted alert policy, notification route, incident runbook, or operational response exercise is verified. |
 | Backup and recovery | In Firebase Console, `halo-skin-uk-stg` `(default)` in `europe-west2` shows daily scheduled backups with 7-day retention. Weekly backups and PITR are off. The 29 Nov 2026 check showed no backup rows yet. Firestore Usage showed zero reads/writes/deletes and the database remains empty. A 1 GiB steady database is estimated at about £0.16/month for seven daily backups retained seven days. | **Schedule configured; recovery unverified.** No completed backup or restore drill exists. Budget alerts do not cap spend. The backup workflow still lacks Firestore database metadata permission; the previously proposed three-permission metadata/schedule role remains separate and has not been approved/applied. No schedule mutation was attempted during those failed workflow runs. |
 | Release and rollback | `main` is protected by PR and passing `test`; PR #2 was merged as `ecbd12f`. Hosting-only staging deployment succeeded on `bcf10dd`, with no later deployment. The current staging Functions IAM plan and GitHub environment runtime variable are documented in [STAGING_IAM_PLAN.md](STAGING_IAM_PLAN.md). | **Partially complete.** Hosting deployment is verified. Backend deployment and tested rollback are absent. Full staging also requires App Check configuration and resolution of cost safeguards, in addition to the remaining custom-role binding and any specifically evidenced build permissions. No production IAM or deployment was changed. |
-| Skincare compliance | [COMPLIANCE_REGISTER.md](COMPLIANCE_REGISTER.md) lists the four current catalogue entries and required evidence. | **Launch hold.** Responsible Person details, safety assessments, PIFs, ingredient declarations, final labels, claims support, product notifications and manufacturing evidence have not been supplied or verified. The register is not legal certification. |
+| Product evidence register | [COMPLIANCE_REGISTER.md](COMPLIANCE_REGISTER.md) records evidence supplied for the four catalogue entries. | Evidence is recorded as not supplied or unverified where applicable. The register does not set a hold or decide product readiness; that decision belongs to the owner. |
 
-## Product compliance register status
+## Product evidence register status
 
-The current catalogue contains `demo-1` Lip Peptide Treatment, `demo-2` Peptide Lip Tint — Pink veil, `demo-3` Peptide Lip Tint — Cocoa rose and `demo-4` The Halo Lip Trio. These are storefront identifiers, not confirmed manufacturer SKUs. All four remain **HOLD**. No product has been marked compliant. The trio additionally needs evidence mapped to each component formula and marketed kit.
+The current catalogue contains `demo-1` Lip Peptide Treatment, `demo-2` Peptide Lip Tint — Pink veil, `demo-3` Peptide Lip Tint — Cocoa rose and `demo-4` The Halo Lip Trio. These are storefront identifiers, not confirmed manufacturer SKUs. The register contains evidence gaps and no product is marked legally compliant. It does not assign commercial readiness. The owner decides whether those gaps block a product. The trio evidence is not mapped to each component formula and marketed kit.
 
-## Required work before production consideration
+## Remaining technical work
 
 1. Complete Rothcross Stripe owner/director verification so payment and payout capabilities are no longer flagged. The HALO-restricted test key and endpoint signing secret are already in London Secret Manager; the values are not stored in GitHub Actions.
 2. Complete staging App Check registration and enforcement, and verify billing safeguards. The £5/£8/£10 alerts are active but there is no hard spend cap; the available provider uses the reCAPTCHA Enterprise/Fraud Defense API and pricing has organization-wide free usage followed by chargeable tiers.
@@ -58,8 +69,8 @@ The current catalogue contains `demo-1` Lip Peptide Treatment, `demo-2` Peptide 
 5. Agree with CIRCUM on HALO merchant quote, eligibility, dispatch, tracking and failure-handling interfaces.
 6. Complete hosted synthetic payment/refund/webhook idempotency and ledger reconciliation after deploying the staging backend.
 7. Verify customer account/order history and admin TOTP in hosted staging; complete notifications, monitoring, backup restore and rollback exercises.
-8. Receive and verify product-specific compliance evidence for each formula, pack and claim. Keep all products unavailable for commercial purchase until this evidence and the business release decision are complete.
-9. Perform final acceptance. Production changes and live payments remain separately gated by explicit approval.
+8. Complete technical acceptance for the production storefront connected to the isolated test backend. Product-readiness criteria and any commercial release decision are owner-controlled.
+9. Live Stripe billing remains disabled unless the owner separately directs otherwise. No live key, production charge or production payment deployment is part of this test-mode release.
 
 ## Related evidence
 

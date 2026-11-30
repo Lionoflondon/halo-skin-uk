@@ -87,7 +87,7 @@ jobs:
           if (fullStaging) {
             const functionEnv = [
               `HALO_SITE_URL=${stagingUrl}`,
-              `HALO_CHECKOUT_ALLOWED_ORIGINS=${stagingUrl}`,
+              `HALO_CHECKOUT_ALLOWED_ORIGINS=${stagingUrl},https://haloskinuk.com,https://www.haloskinuk.com`,
               'HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED=true',
               `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT=${runtimeServiceAccount}`
             ];
@@ -113,7 +113,7 @@ jobs:
               !config.appId.startsWith(`1:${config.messagingSenderId}:web:`)) {
             throw new Error('Complete the HALO staging Firebase web configuration before deploying.');
           }
-          fs.writeFileSync('firebase-config.js', `window.HALO_FIREBASE_CONFIG = ${JSON.stringify(config)};\nwindow.HALO_HOSTED_CHECKOUT_ENABLED = ${JSON.stringify(fullStaging)};\nwindow.HALO_ADMIN_EMAILS = ['ayojason600@gmail.com'];\n`);
+          fs.writeFileSync('firebase-config.js', `window.HALO_FIREBASE_CONFIG = ${JSON.stringify(config)};\nwindow.HALO_HOSTED_CHECKOUT_ENABLED = ${JSON.stringify(fullStaging)};\nwindow.HALO_TEST_MODE_ON_PRODUCTION = false;\nwindow.HALO_ADMIN_EMAILS = ['ayojason600@gmail.com'];\n`);
           NODE
       - uses: google-github-actions/auth@v3
         with:

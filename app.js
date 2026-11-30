@@ -1,4 +1,4 @@
-import { isSyntheticStagingSalesEnabled } from './sales-mode.mjs';
+import { isStorefrontCartEnabled, isTestCheckoutEnabled } from './sales-mode.mjs';
 
 const demoProducts = [
   {
@@ -55,7 +55,14 @@ const demoProducts = [
   }
 ];
 
-const syntheticStagingSalesEnabled = isSyntheticStagingSalesEnabled({
+const testCheckoutEnabled = isTestCheckoutEnabled({
+  hostname: window.location.hostname,
+  projectId: window.HALO_FIREBASE_CONFIG?.projectId,
+  checkoutEnabled: window.HALO_HOSTED_CHECKOUT_ENABLED,
+  appCheckSiteKey: window.HALO_FIREBASE_CONFIG?.appCheckSiteKey,
+  productionTestModeEnabled: window.HALO_TEST_MODE_ON_PRODUCTION === true
+});
+const storefrontCartEnabled = isStorefrontCartEnabled({
   hostname: window.location.hostname,
   projectId: window.HALO_FIREBASE_CONFIG?.projectId,
   checkoutEnabled: window.HALO_HOSTED_CHECKOUT_ENABLED,
@@ -264,18 +271,17 @@ async function startRothWalletLink() {
 }
 
 function productCard(product) {
-  const salesOnHold = !syntheticStagingSalesEnabled;
-  const soldOut = product.available === false || !Number.isSafeInteger(product.stockQuantity) || product.stockQuantity < 1;
-  const unavailable = salesOnHold || soldOut;
-  const unavailableLabel = salesOnHold ? 'Sales on hold' : 'Sold out';
+  const soldOut = product.available === false || (Number.isSafeInteger(product.stockQuantity) && product.stockQuantity < 1);
+  const unavailable = !storefrontCartEnabled || soldOut;
+  const unavailableLabel = soldOut ? 'Sold out' : 'Unavailable';
   return `<article class="product-card" data-product-id="${escapeHtml(product.id)}" data-product-type="${escapeHtml(product.type)}">
     <div class="product-image">
       ${product.badge ? `<span class="badge">${escapeHtml(product.badge)}</span>` : ''}
       ${product.image
         ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.alt || product.title)}" loading="lazy">`
         : `<div class="product-bottle" data-number="${escapeHtml(product.number)}" aria-label="${escapeHtml(product.title)}">HALO</div>`}
-      <button class="quick-add" type="button" data-add="${escapeHtml(product.variantId)}" ${unavailable ? 'disabled' : ''} aria-label="${salesOnHold ? `${escapeHtml(product.title)} sales are on hold` : soldOut ? `${escapeHtml(product.title)} is sold out` : `Add ${escapeHtml(product.title)} to bag`}">
-        ${unavailable ? unavailableLabel : `Quick add ${money(product.price)}`}
+      <button class="quick-add" type="button" data-add="${escapeHtml(product.variantId)}" ${unavailable ? 'disabled' : ''} aria-label="${unavailable ? `${escapeHtml(product.title)} ${unavailableLabel.toLowerCase()}` : `Add ${escapeHtml(product.title)} to bag`}">
+        ${unavailable ? unavailableLabel : `Add to bag · ${money(product.price)}`}
       </button>
     </div>
     <div class="product-meta">
@@ -348,7 +354,7 @@ function renderProducts(filter = 'all') {
 
 function addToCart(variantId) {
   const product = products.find(item => item.variantId === variantId);
-  if (!syntheticStagingSalesEnabled || !product || product.available === false || !Number.isSafeInteger(product.stockQuantity) || product.stockQuantity < 1) return;
+  if (!storefrontCartEnabled || !product || product.available === false || (Number.isSafeInteger(product.stockQuantity) && product.stockQuantity < 1)) return;
   const cartItem = cart.find(item => item.variantId === variantId);
   if (cartItem) cartItem.quantity += 1;
   else cart.push({ ...product, quantity: 1 });
@@ -404,7 +410,14 @@ function renderCart() {
   if (empty) empty.style.display = cart.length ? 'none' : 'block';
   if (footer) footer.style.display = cart.length ? 'block' : 'none';
   const checkoutButton = $('#checkout-button');
-  if (checkoutButton) checkoutButton.disabled = !cart.length || !syntheticStagingSalesEnabled;
+  if (checkoutButton) {
+    checkoutButton.disabled = !cart.length;
+    checkoutButton.textContent = testCheckoutEnabled ? 'Checkout in test mode →' : 'Checkout securely →';
+  }
+  const cartPaymentNote = $('#cart-payment-note');
+  if (cartPaymentNote) cartPaymentNote.textContent = testCheckoutEnabled
+    ? 'Stripe test mode only. No real payment will be taken.'
+    : 'Checkout becomes available when the protected Stripe test-mode configuration is ready.';
 }
 
 function openDrawer(element) {
@@ -575,8 +588,8 @@ async function refreshCircumEligibility() {
 }
 
 function openCheckout() {
-  if (!syntheticStagingSalesEnabled) {
-    toast('HALO sales are on hold. Checkout is available only in configured synthetic staging.');
+  if (!testCheckoutEnabled) {
+    toast('Test checkout is not configured. No order or payment has been taken.');
     return;
   }
   if (!cart.length) {
@@ -657,8 +670,8 @@ function bindInteractions() {
     const endpoint = rothCheckout
       ? window.HALO_DELIVERY_CONFIG?.rothCheckoutEndpoint
       : window.HALO_DELIVERY_CONFIG?.checkoutSessionEndpoint;
-    if (!syntheticStagingSalesEnabled || !endpoint) {
-      if (message) message.textContent = 'HALO sales are on hold. No order or payment has been taken.';
+    if (!testCheckoutEnabled || !endpoint) {
+      if (message) message.textContent = 'Test checkout is not configured. No order or payment has been taken.';
       return;
     }
     const button = $('#checkout-submit');
@@ -865,10 +878,22 @@ async function showStripeReturnStatus() {
 }
 
 const checkoutSubmitButton = $('#checkout-submit');
-if (checkoutSubmitButton) checkoutSubmitButton.disabled = !syntheticStagingSalesEnabled;
-if (!syntheticStagingSalesEnabled) {
+if (checkoutSubmitButton) checkoutSubmitButton.disabled = !testCheckoutEnabled;
+if (window.HALO_TEST_MODE_ON_PRODUCTION === true) {
+  const notice = $('.store-mode-notice');
+  if (notice) notice.textContent = 'Test mode is active: checkout uses Rothcross Stripe test mode. No real payment will be taken.';
   const checkoutMessage = $('#checkout-payment-message');
-  if (checkoutMessage) checkoutMessage.textContent = 'HALO sales are on hold. Checkout is available only in configured synthetic staging.';
+  if (checkoutMessage) checkoutMessage.textContent = 'Test mode only. Use Stripe test details; no real payment will be taken.';
+} else if (testCheckoutEnabled) {
+  const notice = $('.store-mode-notice');
+  if (notice) notice.textContent = 'Test checkout is active. Use Stripe test details; no real payment will be taken.';
+  const checkoutMessage = $('#checkout-payment-message');
+  if (checkoutMessage) checkoutMessage.textContent = 'Test mode only. No real payment will be taken.';
+} else if (!testCheckoutEnabled) {
+  const notice = $('.store-mode-notice');
+  if (notice) notice.textContent = 'Test checkout is not configured yet. No payment will be taken.';
+  const checkoutMessage = $('#checkout-payment-message');
+  if (checkoutMessage) checkoutMessage.textContent = 'Test checkout is not configured. No order or payment will be taken.';
 }
 
 bindInteractions();

@@ -58,7 +58,7 @@ The supplied campaign imagery is stored in `assets/`. Replace the image paths in
 
 See [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md) for the current evidence-based launch status and remaining requirements.
 
-All four catalogue entries remain on commercial launch hold pending product-specific evidence. See [COMPLIANCE_REGISTER.md](COMPLIANCE_REGISTER.md) for the evidence checklist and verification log; no product is represented as compliant by the storefront or this repository.
+The compliance register records which product evidence has been supplied; it does not set a commercial hold or decide product readiness. The business owner makes that decision. No product is represented as legally compliant by this repository.
 
 - Stripe test checkout, ROTH full-allocation checkout and tender-specific refund paths exist in source, but remain unhosted and unaccepted: the restricted Stripe test key and webhook secret are provisioned in staging, while Functions are not deployed, App Check is unregistered, and independent HALO ROTH merchant credentials are absent. The shared Rothcross sandbox currently flags paused capabilities and overdue owner/director verification. No live mode is supported.
 - Test-only refund initiation and webhook recording are implemented locally, but not hosted-tested. Full provider reconciliation and a financial exception workflow are not implemented.
@@ -69,4 +69,4 @@ All four catalogue entries remain on commercial launch hold pending product-spec
 - GitHub Actions has manually dispatched staging workflows for Hosting-only/full-staging deployment and Firestore backup setup. The full-staging and backup workflows have not completed hosted acceptance. There is no production release workflow, tested rollback procedure, preview-channel acceptance or current custom-domain verification evidence in this repository.
 - Legal pages, delivery/returns policy, functioning newsletter processing, and analytics/cookie consent are not complete.
 
-These gaps must be closed and verified in an isolated staging project before any live payment activation or production deployment.
+The business owner decides which operational gaps block launch. Checkout configuration in this repository is test-mode only: it uses the isolated HALO staging backend, and live Stripe billing is not enabled or supported by the production storefront workflow.

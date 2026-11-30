@@ -55,7 +55,7 @@
           <div><p class="eyebrow">The collection</p><h2>Meet your <em>essentials.</em></h2></div>
           <div class="shop-controls"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="Treatment">Treatments</button><button class="filter" data-filter="Tint">Tints</button><button class="filter" data-filter="Set">Sets</button></div>
         </div>
-        <p class="commercial-hold-notice" role="status">Commercial sales are paused pending product compliance evidence. Product prices and delivery terms shown are previews only. If staging checkout is enabled, orders use synthetic test payments only; no commercial order is accepted.</p>
+        <p class="store-mode-notice" role="status">Add your Halo favourites to your bag. Test checkout is being configured; no payment will be taken.</p>
         <div class="product-grid" id="product-grid" aria-live="polite"></div>
       </section>
 
@@ -77,7 +77,7 @@
     <footer><div class="footer-brand"><a class="brand-logo brand-logo-light footer-mark" href="#top" aria-label="Halo home"><img src="assets/halo-logo.jpg" alt="Halo"></a><p>Every woman is an angel.</p></div><div><p>Explore</p><a href="#shop">Shop all</a><a href="#categories">Collections</a><a href="#story">Our story</a></div><div><p>Help</p><a href="mailto:hello@haloskinuk.com">Contact</a><a href="mailto:hello@haloskinuk.com?subject=Delivery%20and%20returns">Delivery &amp; returns</a><a href="mailto:hello@haloskinuk.com?subject=Frequently%20asked%20questions">FAQs</a></div><div class="footer-meta"><p>© 2026 Halo Skin UK</p></div></footer>
 
     <div class="overlay" data-overlay></div>
-    <aside class="drawer cart-drawer glass-panel" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag" aria-hidden="true"><div class="drawer-head"><h3>Your bag <span class="cart-count">(0)</span></h3><button class="icon-button close" data-drawer-close aria-label="Close shopping bag">×</button></div><div class="cart-progress"><p>Delivery prices shown are staging previews; commercial delivery terms are not confirmed.</p></div><div class="cart-items" id="cart-items"></div><div class="cart-empty" id="cart-empty"><div class="empty-cloud" aria-hidden="true"></div><p>Your cart is as light as air.</p><a href="#shop" data-drawer-close>Explore the collection →</a></div><div class="cart-footer" id="cart-footer"><div class="subtotal"><span>Subtotal</span><strong id="cart-subtotal">£0.00</strong></div><p>Only synthetic test checkout is available in configured staging.</p><button class="button iridescent-button checkout" id="checkout-button">Checkout securely →</button></div></aside>
+    <aside class="drawer cart-drawer glass-panel" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag" aria-hidden="true"><div class="drawer-head"><h3>Your bag <span class="cart-count">(0)</span></h3><button class="icon-button close" data-drawer-close aria-label="Close shopping bag">×</button></div><div class="cart-progress"><p>Standard delivery is £2.99. Same-day delivery with CIRCUM is not available through this checkout yet.</p></div><div class="cart-items" id="cart-items"></div><div class="cart-empty" id="cart-empty"><div class="empty-cloud" aria-hidden="true"></div><p>Your cart is as light as air.</p><a href="#shop" data-drawer-close>Explore the collection →</a></div><div class="cart-footer" id="cart-footer"><div class="subtotal"><span>Subtotal</span><strong id="cart-subtotal">£0.00</strong></div><p id="cart-payment-note">Stripe test mode only; no real payment will be taken.</p><button class="button iridescent-button checkout" id="checkout-button">Checkout securely →</button></div></aside>
     <aside class="drawer menu-drawer" id="menu-drawer" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true"><div class="drawer-head"><a class="brand-logo" href="#top" aria-label="Halo home"><img src="assets/halo-logo.jpg" alt="Halo"></a><button class="icon-button close" data-drawer-close aria-label="Close menu">×</button></div><nav><a href="#shop" data-drawer-close>Shop <span>01</span></a><a href="#categories" data-drawer-close>Collections <span>02</span></a><a href="#story" data-drawer-close>Our story <span>03</span></a></nav></aside>
     <div class="search-panel glass-panel" id="search-panel" role="dialog" aria-modal="true" aria-label="Search Halo" aria-hidden="true"><button class="icon-button close" data-search-close aria-label="Close search">×</button><p class="eyebrow">Search Halo</p><div><label class="sr-only" for="search-input">Search products</label><input id="search-input" placeholder="What are you looking for?" autocomplete="off"><span aria-hidden="true">↵</span></div><div id="search-results"></div></div>
     <div class="toast" role="status"></div>
@@ -96,19 +96,19 @@
             <p class="service-area-message" id="service-area-message">Circum Same Day is unavailable for HALO checkout at this time.</p>
             <label class="delivery-option" data-method-card="standard">
               <input type="radio" name="deliveryMethod" value="standard" checked>
-              <span><strong>📦 Standard Delivery · Staging preview</strong><br><small>Commercial HALO fulfilment and dispatch terms are not yet confirmed.</small></span><b>£2.99</b>
+              <span><strong>📦 Standard Delivery</strong><br><small>Same-day CIRCUM delivery is unavailable until the HALO delivery integration is complete.</small></span><b>£2.99</b>
             </label>
           </div>
           <fieldset class="delivery-methods" id="checkout-payment-method" hidden>
             <legend>Payment</legend>
-            <label class="delivery-option"><input type="radio" name="paymentMethod" value="stripe" checked><span><strong>Card</strong><br><small>Pay securely through Rothcross Stripe.</small></span></label>
+            <label class="delivery-option"><input type="radio" name="paymentMethod" value="stripe" checked><span><strong>Card · Stripe test mode</strong><br><small>Test details only; no real payment will be taken.</small></span></label>
             <label class="delivery-option"><input type="radio" name="paymentMethod" value="roth"><span><strong>ROTH credits</strong><br><small>Use your full HALO allocation. Split card and ROTH payments are not available.</small></span></label>
           </fieldset>
           <button class="button button-dark pay-button" id="checkout-submit" value="default">Continue to secure card payment →</button>
-          <p class="checkout-note" id="checkout-payment-message" role="status" aria-live="polite">Secure checkout is not configured yet. No payment will be taken.</p>
+          <p class="checkout-note" id="checkout-payment-message" role="status" aria-live="polite">Test checkout is not configured yet. No payment will be taken.</p>
           <p class="checkout-note">Circum delivery remains unavailable until HALO's eligibility and dispatch integration is verified.</p>
         </div>
-        <aside class="checkout-summary"><h3>Order summary</h3><div id="checkout-items"></div><div class="summary-line"><span>Subtotal</span><b id="checkout-subtotal">£0.00</b></div><div class="summary-line"><span>Delivery · staging preview</span><b id="checkout-delivery">£2.99</b></div><div class="summary-line total"><span>Total</span><b id="checkout-total">£0.00</b></div></aside>
+        <aside class="checkout-summary"><h3>Order summary</h3><div id="checkout-items"></div><div class="summary-line"><span>Subtotal</span><b id="checkout-subtotal">£0.00</b></div><div class="summary-line"><span>Delivery</span><b id="checkout-delivery">£2.99</b></div><div class="summary-line total"><span>Total</span><b id="checkout-total">£0.00</b></div></aside>
       </form>
     </dialog>
     <dialog class="account-modal" id="account-modal" aria-labelledby="account-title">

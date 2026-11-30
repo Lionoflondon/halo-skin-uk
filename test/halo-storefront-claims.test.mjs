@@ -7,12 +7,12 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const functions = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-test('storefront only describes verified delivery terms and current CIRCUM availability', () => {
+test('storefront keeps Add to Bag and clearly identifies Stripe test mode and CIRCUM availability', () => {
   assert.match(html, /Same-day delivery with CIRCUM coming soon/);
-  assert.match(html, /Commercial sales are paused pending product compliance evidence/);
-  assert.match(html, /Product prices and delivery terms shown are previews only/);
-  assert.match(html, /Standard Delivery · Staging preview/);
-  assert.match(html, /Delivery · staging preview/);
+  assert.match(html, /Add your Halo favourites to your bag/);
+  assert.match(html, /Stripe test mode only; no real payment will be taken/);
+  assert.match(html, /Standard Delivery/);
+  assert.match(html, /Standard delivery/);
   assert.match(html, /£2\.99/);
   assert.match(html, /Circum Same Day · Unavailable/);
   assert.match(html, /not available for HALO checkout yet/i);
