@@ -120,7 +120,7 @@ async function getAppCheckToken() {
       const siteKey = window.HALO_FIREBASE_CONFIG?.appCheckSiteKey;
       if (!siteKey) throw new Error('Secure request protection is not configured yet.');
       const appCheck = appCheckApi.initializeAppCheck(app, {
-        provider: new appCheckApi.ReCaptchaV3Provider(siteKey), isTokenAutoRefreshEnabled: true
+        provider: new appCheckApi.ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true
       });
       return { appCheckApi, appCheck };
     }).catch(error => {

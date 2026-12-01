@@ -36,7 +36,7 @@ const auth = getAuth(firebaseApp);
 const appCheckApi = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check.js');
 const appCheckSiteKey = firebaseConfig?.appCheckSiteKey;
 const appCheck = appCheckSiteKey ? appCheckApi.initializeAppCheck(firebaseApp, {
-  provider: new appCheckApi.ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true
+  provider: new appCheckApi.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true
 }) : null;
 await setPersistence(auth, browserLocalPersistence);
 const database = getFirestore(firebaseApp);
