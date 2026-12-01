@@ -56,8 +56,9 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
 });
 
 test('HALO admin login explains the administrator Google-only sign-in method', () => {
-  assert.match(admin, /administrator account currently uses Google sign-in only/);
-  assert.match(admin, /add a password from the Account tab/);
+  assert.match(admin, /administrator account currently uses Google sign-in/);
+  assert.match(admin, /password from the Account tab/);
+  assert.match(admin, /<summary>Use an existing admin password<\/summary>/);
 });
 
 test('HALO admin login errors do not direct Google-only administrators to password recovery', () => {
