@@ -3,6 +3,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { ROTHCROSS_STRIPE_TEST_ACCOUNT_ID, STANDARD_DELIVERY_PENCE, assertHaloStagingProject, assertStripeAccountId, checkoutFingerprint, parseCart, requireTestStripeKey } = require('../halo-payment-core');
+const functionsSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '../index.js'), 'utf8');
+
+test('HALO card checkout creates a real Stripe-hosted test session with independently attributable metadata', () => {
+  const checkout = functionsSource.slice(functionsSource.indexOf('exports.createCheckoutSession ='), functionsSource.indexOf('exports.customerOrders ='));
+  assert.match(checkout, /const stripe = stripeClient\(\);[\s\S]*await assertRothcrossStripeAccount\(stripe\);[\s\S]*stripe\.checkout\.sessions\.create\(/);
+  assert.match(checkout, /metadata:\s*\{\s*store:\s*HALO_STRIPE_STORE,\s*brand:\s*HALO_STRIPE_BRAND,\s*orderId\s*\}/);
+  assert.match(checkout, /payment_intent_data:\s*\{\s*metadata:\s*\{\s*store:\s*HALO_STRIPE_STORE,\s*brand:\s*HALO_STRIPE_BRAND,\s*orderId\s*\}/);
+  assert.match(checkout, /session\.url\?\.startsWith\('https:\/\/checkout\.stripe\.com\/'\)/);
+  assert.match(checkout, /stripeMode:\s*'test'/);
+  assert.match(functionsSource.slice(functionsSource.indexOf('function stripeClient'), functionsSource.indexOf('async function assertRothcrossStripeAccount')),
+    /requireTestStripeKey\(stripeSecret\.value\(\)\)/);
+});
 
 const products = [
   { id: 'lip-01', variantId: 'v-01', title: 'Lip treatment', price: 18, published: true, available: true, stockQuantity: 10 },

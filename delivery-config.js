@@ -1,14 +1,16 @@
 /** Halo-only delivery configuration. Never place Circum secrets in this file. */
+const haloApiOrigin = String(window.HALO_FIREBASE_CONFIG?.apiOrigin || '').replace(/\/+$/, '');
+const haloApiEndpoint = path => `${haloApiOrigin}${path}`;
 window.HALO_DELIVERY_CONFIG = {
   serviceAreaEndpoint: '',
-  checkoutSessionEndpoint: '/api/createCheckoutSession',
-  rothCheckoutEndpoint: '/api/createRothOrder',
-  checkoutStatusEndpoint: '/api/getCheckoutStatus',
-  customerOrdersEndpoint: '/api/customerOrders',
-  rothLinkStartEndpoint: '/api/rothLinkStart',
-  rothWalletEndpoint: '/api/rothWallet',
-  adminOrdersEndpoint: '/api/adminOrders',
-  stockCountEndpoint: '/api/setHaloStockCount',
+  checkoutSessionEndpoint: haloApiEndpoint('/api/createCheckoutSession'),
+  rothCheckoutEndpoint: haloApiEndpoint('/api/createRothOrder'),
+  checkoutStatusEndpoint: haloApiEndpoint('/api/getCheckoutStatus'),
+  customerOrdersEndpoint: haloApiEndpoint('/api/customerOrders'),
+  rothLinkStartEndpoint: haloApiEndpoint('/api/rothLinkStart'),
+  rothWalletEndpoint: haloApiEndpoint('/api/rothWallet'),
+  adminOrdersEndpoint: haloApiEndpoint('/api/adminOrders'),
+  stockCountEndpoint: haloApiEndpoint('/api/setHaloStockCount'),
   circumCheckoutEnabled: false,
   postcodeLookupEndpoint: 'https://api.postcodes.io/postcodes/',
   previewSupportedRegions: ['London'],

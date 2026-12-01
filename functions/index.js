@@ -16,9 +16,10 @@ const { customerOrderSummary } = require('./customer-order-core');
 const { AppCheckAccessError, requireVerifiedAppCheck } = require('./request-security-core');
 const { inventoryCountAdjustment, releaseInventory, reserveInventory } = require('./inventory-core');
 const { haloFinancialEntry, pendingHaloFinancialEntry, reconcilePendingHaloFinancialEntry, validateHaloCharge } = require('./halo-financial-core');
-const { assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, verifyRothBusinessIdentity } = require('./roth-merchant-core');
+const { haloFinancialExceptionCode, haloFinancialExceptionSummary } = require('./financial-exception-core');
+const { assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, verifyRothBusinessIdentity, verifyRothSettlementIdentity } = require('./roth-merchant-core');
 const { normalizeHaloShippingDetails, processRothOrderPayment, rothOrderFingerprint } = require('./roth-order-core');
-const { isSyntheticStagingCheckoutEnabled } = require('./synthetic-checkout-core');
+const { isStagingTestCheckoutEnabled } = require('./test-checkout-core');
 const { logHaloServerFailure } = require('./observability-core');
 const { isFreshMfaAdminToken } = require('./admin-access-core');
 
@@ -30,7 +31,8 @@ const rothApiOrigin = defineString('HALO_ROTH_API_ORIGIN', { default: '' });
 const rothMerchantKeyId = defineString('HALO_ROTH_MERCHANT_KEY_ID', { default: '' });
 const rothBusinessId = defineString('HALO_ROTH_BUSINESS_ID', { default: '' });
 const rothMerchantSecret = defineSecret('HALO_ROTH_MERCHANT_SECRET');
-const syntheticStagingCheckout = defineString('HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED', { default: 'false' });
+const stagingTestCheckout = defineString('HALO_TEST_CHECKOUT_ENABLED', { default: 'false' });
+const functionsRuntimeServiceAccount = defineString('HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT');
 const siteUrl = defineString('HALO_SITE_URL', { default: 'https://haloskinuk.com' });
 const allowedOrigins = defineString('HALO_CHECKOUT_ALLOWED_ORIGINS', { default: 'https://haloskinuk.com,https://www.haloskinuk.com' });
 const region = 'europe-west2';
@@ -38,7 +40,7 @@ const HALO_ADMIN_EMAIL = 'ayojason600@gmail.com';
 
 // Keep every current and future HALO endpoint in London, scale from zero,
 // and cap per-endpoint concurrency and instance growth for the isolated store.
-setGlobalOptions({ region, minInstances: 0, maxInstances: 2, concurrency: 20, memory: '256MiB' });
+setGlobalOptions({ region, minInstances: 0, maxInstances: 1, concurrency: 20, memory: '256MiB', serviceAccount: functionsRuntimeServiceAccount });
 
 class AdminAccessError extends Error {}
 class CustomerAccessError extends Error {}
@@ -101,6 +103,24 @@ async function resolveBalanceTransaction(stripe, source) {
   const id = typeof source?.balance_transaction === 'string' ? source.balance_transaction : '';
   if (!id) return null;
   return stripe.balanceTransactions.retrieve(id);
+}
+async function recordHaloFinancialException(ref, code) {
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) return;
+    const current = snapshot.data();
+    if (current.brand !== 'HALO' || current.store !== 'halo' ||
+        current.stripeAccountId !== ROTHCROSS_STRIPE_TEST_ACCOUNT_ID ||
+        current.reconciliationStatus === 'reconciled') return;
+    const currentAttempts = Number.isSafeInteger(current.reconciliationAttemptCount) && current.reconciliationAttemptCount >= 0
+      ? current.reconciliationAttemptCount : 0;
+    transaction.update(ref, {
+      reconciliationExceptionCode: code,
+      reconciliationAttemptCount: currentAttempts + 1,
+      lastReconciliationAttemptAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
 }
 async function commitReservedInventory(transaction, orderRef, order) {
   if (order.inventoryStatus !== 'reserved') return {};
@@ -179,12 +199,12 @@ function setCors(request, response) {
   return Boolean(origin && allowed.includes(origin));
 }
 
-exports.createCheckoutSession = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [stripeSecret] }, async (request, response) => {
+exports.createCheckoutSession = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to begin checkout.');
-  if (!isSyntheticStagingCheckoutEnabled({ projectId: process.env.GCLOUD_PROJECT, enabled: syntheticStagingCheckout.value() })) {
-    return sendError(response, 503, 'checkout_disabled', 'Synthetic HALO checkout is not enabled for this staging deployment.');
+  if (!isStagingTestCheckoutEnabled({ projectId: process.env.GCLOUD_PROJECT, enabled: stagingTestCheckout.value() })) {
+    return sendError(response, 503, 'checkout_disabled', 'Stripe test checkout is not enabled for this HALO staging deployment.');
   }
   let orderRef;
   let items;
@@ -310,7 +330,7 @@ exports.createCheckoutSession = onRequest({ region, invoker: 'public', maxInstan
   }
 });
 
-exports.customerOrders = onRequest({ region, invoker: 'public', maxInstances: 2 }, async (request, response) => {
+exports.customerOrders = onRequest({ region, invoker: 'public', maxInstances: 1 }, async (request, response) => {
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Use GET to view your HALO orders.');
   const bearer = /^Bearer (.+)$/.exec(request.get('authorization') || '');
   if (!bearer) return sendError(response, 401, 'sign_in_required', 'Sign in to view your HALO orders.');
@@ -339,7 +359,7 @@ exports.customerOrders = onRequest({ region, invoker: 'public', maxInstances: 2 
 });
 
 if (rothApiOrigin.value() && rothMerchantKeyId.value() && rothBusinessId.value()) {
-exports.rothLinkStart = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothLinkStart = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -357,7 +377,7 @@ exports.rothLinkStart = onRequest({ region, invoker: 'public', maxInstances: 2, 
   }
 });
 
-exports.rothWallet = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothWallet = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -382,13 +402,13 @@ exports.rothWallet = onRequest({ region, invoker: 'public', maxInstances: 2, tim
   }
 });
 
-exports.createRothOrder = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 60, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.createRothOrder = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 60, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to pay with your HALO ROTH allocation.');
-  if (!isSyntheticStagingCheckoutEnabled({ projectId: process.env.GCLOUD_PROJECT, enabled: syntheticStagingCheckout.value() })) {
-    return sendError(response, 503, 'checkout_disabled', 'Synthetic HALO checkout is not enabled for this staging deployment.');
+  if (!isStagingTestCheckoutEnabled({ projectId: process.env.GCLOUD_PROJECT, enabled: stagingTestCheckout.value() })) {
+    return sendError(response, 503, 'checkout_disabled', 'Test checkout is not enabled for this HALO staging deployment.');
   }
 
   let identity;
@@ -518,7 +538,7 @@ exports.createRothOrder = onRequest({ region, invoker: 'public', maxInstances: 2
   }
 });
 
-exports.rothIssueReward = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothIssueReward = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This Halo Admin origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -556,7 +576,7 @@ exports.rothIssueReward = onRequest({ region, invoker: 'public', maxInstances: 2
   }
 });
 
-exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (request.get('origin') && !setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This Halo Admin origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -565,7 +585,7 @@ exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 2
     await requireHaloAdmin(request);
     const result = await rothIntegration().settlements();
     if (Array.isArray(result.items)) {
-      for (const item of result.items) verifyRothBusinessIdentity(item.businessId, rothBusinessId.value(), { requireActual: true });
+      for (const item of result.items) verifyRothSettlementIdentity(item, rothBusinessId.value());
     }
     const items = Array.isArray(result.items) ? result.items.slice(0, 500).map(item => ({
       id: String(item.id || ''), businessId: String(item.businessId || ''),
@@ -585,7 +605,7 @@ exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 2
   }
 });
 
-exports.requestHaloRothRefund = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
+exports.requestHaloRothRefund = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 30, secrets: [rothMerchantSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO administrator origin is not allowed.');
   response.set('Cache-Control', 'no-store');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -665,7 +685,7 @@ exports.requestHaloRothRefund = onRequest({ region, invoker: 'public', maxInstan
 });
 }
 
-exports.adminOrders = onRequest({ region, invoker: 'public', maxInstances: 2 }, async (request, response) => {
+exports.adminOrders = onRequest({ region, invoker: 'public', maxInstances: 1 }, async (request, response) => {
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Use GET to list HALO orders.');
   try {
     await requireHaloAdmin(request);
@@ -693,7 +713,7 @@ exports.adminOrders = onRequest({ region, invoker: 'public', maxInstances: 2 }, 
   }
 });
 
-exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
+exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO administrator origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Use GET to load financial reconciliation.');
@@ -734,7 +754,12 @@ exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstanc
     response.set('Cache-Control', 'no-store').status(200).json({
       brand: 'HALO', stripeAccountId: ROTHCROSS_STRIPE_TEST_ACCOUNT_ID, currency: 'GBP', complete, scannedCount,
       totals, reconciledCount: reconciled.length, pendingCount: pending.length,
-      entries: recent.map(({ id, orderId, sourceType, sourceId, grossPence, feePence, netPence, reconciliationStatus }) => ({ id, orderId, sourceType, sourceId, grossPence, feePence, netPence, reconciliationStatus }))
+      entries: recent.map(entry => ({
+        id: entry.id, orderId: entry.orderId, sourceType: entry.sourceType, sourceId: entry.sourceId,
+        grossPence: entry.grossPence, feePence: entry.feePence, netPence: entry.netPence,
+        reconciliationStatus: entry.reconciliationStatus,
+        ...haloFinancialExceptionSummary(entry)
+      }))
     });
   } catch (error) {
     if (error instanceof AdminAccessError) return sendError(response, 403, 'admin_access_required', error.message);
@@ -742,7 +767,7 @@ exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstanc
   }
 });
 
-exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'public', maxInstances: 2, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
+exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'public', maxInstances: 1, timeoutSeconds: 60, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO administrator origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to reconcile pending HALO balance transactions.');
@@ -781,9 +806,11 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
         ? /^ch_[A-Za-z0-9]+$/.test(existingEntry.sourceId || '')
         : existingEntry.sourceType === 'refund' && /^re_[A-Za-z0-9]+$/.test(existingEntry.sourceId || '');
       if (!validSource || !/^pi_[A-Za-z0-9]+$/.test(existingEntry.paymentIntentId || '')) {
+        await recordHaloFinancialException(document.ref, haloFinancialExceptionCode({ stage: 'invalid_source_reference' }));
         deferredCount += 1;
         continue;
       }
+      let failureStage = 'stripe_source_lookup';
       try {
         const [source, paymentIntent] = await Promise.all([
           existingEntry.sourceType === 'charge'
@@ -791,11 +818,14 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
             : stripe.refunds.retrieve(existingEntry.sourceId),
           stripe.paymentIntents.retrieve(existingEntry.paymentIntentId)
         ]);
+        failureStage = 'balance_transaction_lookup';
         const balanceTransaction = await resolveBalanceTransaction(stripe, source);
         if (!balanceTransaction) {
+          await recordHaloFinancialException(document.ref, haloFinancialExceptionCode({ stage: 'balance_transaction_pending' }));
           unresolvedCount += 1;
           continue;
         }
+        failureStage = 'source_validation';
         const reconciledEntry = reconcilePendingHaloFinancialEntry({
           existingEntry, source, paymentIntent, balanceTransaction,
           stripeAccountId: ROTHCROSS_STRIPE_TEST_ACCOUNT_ID
@@ -808,12 +838,22 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
           if (current.reconciliationStatus !== 'pending_balance_transaction' ||
               current.sourceId !== existingEntry.sourceId || current.paymentIntentId !== existingEntry.paymentIntentId ||
               current.orderId !== existingEntry.orderId || current.grossPence !== existingEntry.grossPence) return 'changed';
-          transaction.update(document.ref, { ...reconciledEntry, updatedAt: FieldValue.serverTimestamp() });
+          const currentAttempts = Number.isSafeInteger(current.reconciliationAttemptCount) && current.reconciliationAttemptCount >= 0
+            ? current.reconciliationAttemptCount : 0;
+          transaction.update(document.ref, {
+            ...reconciledEntry,
+            reconciliationExceptionCode: null,
+            reconciliationAttemptCount: currentAttempts + 1,
+            lastReconciliationAttemptAt: FieldValue.serverTimestamp(),
+            reconciliationResolvedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp()
+          });
           return 'reconciled';
         });
         if (outcome === 'reconciled' || outcome === 'already_reconciled') reconciledCount += 1;
         else skippedCount += 1;
-      } catch (_) {
+      } catch (error) {
+        await recordHaloFinancialException(document.ref, haloFinancialExceptionCode({ stage: failureStage, error }));
         deferredCount += 1;
       }
     }
@@ -834,7 +874,7 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
 });
 
 exports.updateHaloOrder = onRequest({
-  region, invoker: 'public', maxInstances: 2,
+  region, invoker: 'public', maxInstances: 1,
   secrets: [stripeSecret, ...(rothApiOrigin.value() && rothMerchantKeyId.value() && rothBusinessId.value() ? [rothMerchantSecret] : [])]
 }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to update an order.');
@@ -923,7 +963,7 @@ exports.updateHaloOrder = onRequest({
   }
 });
 
-exports.requestHaloRefund = onRequest({ region, invoker: 'public', maxInstances: 2, secrets: [stripeSecret] }, async (request, response) => {
+exports.requestHaloRefund = onRequest({ region, invoker: 'public', maxInstances: 1, secrets: [stripeSecret] }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to request a refund.');
   try {
     const admin = await requireHaloAdmin(request);
@@ -953,7 +993,7 @@ exports.requestHaloRefund = onRequest({ region, invoker: 'public', maxInstances:
   }
 });
 
-exports.setHaloStockCount = onRequest({ region, invoker: 'public', maxInstances: 2 }, async (request, response) => {
+exports.setHaloStockCount = onRequest({ region, invoker: 'public', maxInstances: 1 }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to record a HALO stock count.');
   try {
     const admin = await requireHaloAdmin(request);
@@ -1001,7 +1041,7 @@ exports.setHaloStockCount = onRequest({ region, invoker: 'public', maxInstances:
   }
 });
 
-exports.getCheckoutStatus = onRequest({ region, invoker: 'public', maxInstances: 2, secrets: [stripeSecret] }, async (request, response) => {
+exports.getCheckoutStatus = onRequest({ region, invoker: 'public', maxInstances: 1, secrets: [stripeSecret] }, async (request, response) => {
   if (!setCors(request, response)) return sendError(response, 403, 'origin_not_allowed', 'This HALO storefront origin is not allowed.');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Use POST to check a checkout.');
@@ -1081,7 +1121,7 @@ exports.getCheckoutStatus = onRequest({ region, invoker: 'public', maxInstances:
   } catch (_) { sendError(response, 503, 'status_unavailable', 'Payment status is still being confirmed. Try again shortly.'); }
 });
 
-exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 2, secrets: [stripeSecret, stripeWebhookSecret] }, async (request, response) => {
+exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 1, secrets: [stripeSecret, stripeWebhookSecret] }, async (request, response) => {
   if (request.method !== 'POST') return sendError(response, 405, 'method_not_allowed', 'Stripe webhooks require POST.');
   let event;
   try {
@@ -1167,7 +1207,16 @@ exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 2, 
         const [eventSnapshot, ledgerSnapshot] = await Promise.all([transaction.get(eventRef), transaction.get(ledgerRef)]);
         if (!eventSnapshot.exists) transaction.create(eventRef, { type: event.type, orderId, status: 'processed', createdAt: FieldValue.serverTimestamp() });
         if (!ledgerSnapshot.exists || (ledgerSnapshot.data().reconciliationStatus !== 'reconciled' && ledgerEntry.reconciliationStatus === 'reconciled')) {
-          transaction.set(ledgerRef, { ...ledgerEntry, recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+          const previous = ledgerSnapshot.exists ? ledgerSnapshot.data() : {};
+          const attempts = Number.isSafeInteger(previous.reconciliationAttemptCount) && previous.reconciliationAttemptCount >= 0
+            ? previous.reconciliationAttemptCount : 0;
+          transaction.set(ledgerRef, {
+            ...ledgerEntry, reconciliationAttemptCount: attempts,
+            reconciliationExceptionCode: ledgerEntry.reconciliationStatus === 'reconciled' ? null : ledgerEntry.reconciliationExceptionCode,
+            ...(previous.reconciliationStatus === 'pending_balance_transaction' && ledgerEntry.reconciliationStatus === 'reconciled'
+              ? { reconciliationResolvedAt: FieldValue.serverTimestamp() } : {}),
+            recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
         }
       });
     } else if (event.type === 'charge.refunded') {
@@ -1204,7 +1253,16 @@ exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 2, 
           financialEntries.forEach((entry, index) => {
             const existing = ledgerSnapshots[index];
             if (!existing.exists || (existing.data().reconciliationStatus !== 'reconciled' && entry.data.reconciliationStatus === 'reconciled')) {
-              transaction.set(entry.ref, { ...entry.data, recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+              const previous = existing.exists ? existing.data() : {};
+              const attempts = Number.isSafeInteger(previous.reconciliationAttemptCount) && previous.reconciliationAttemptCount >= 0
+                ? previous.reconciliationAttemptCount : 0;
+              transaction.set(entry.ref, {
+                ...entry.data, reconciliationAttemptCount: attempts,
+                reconciliationExceptionCode: entry.data.reconciliationStatus === 'reconciled' ? null : entry.data.reconciliationExceptionCode,
+                ...(previous.reconciliationStatus === 'pending_balance_transaction' && entry.data.reconciliationStatus === 'reconciled'
+                  ? { reconciliationResolvedAt: FieldValue.serverTimestamp() } : {}),
+                recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+              }, { merge: true });
             }
           });
           return;
@@ -1234,7 +1292,16 @@ exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 2, 
         financialEntries.forEach((entry, index) => {
           const existing = ledgerSnapshots[index];
           if (!existing.exists || (existing.data().reconciliationStatus !== 'reconciled' && entry.data.reconciliationStatus === 'reconciled')) {
-            transaction.set(entry.ref, { ...entry.data, recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+            const previous = existing.exists ? existing.data() : {};
+            const attempts = Number.isSafeInteger(previous.reconciliationAttemptCount) && previous.reconciliationAttemptCount >= 0
+              ? previous.reconciliationAttemptCount : 0;
+            transaction.set(entry.ref, {
+              ...entry.data, reconciliationAttemptCount: attempts,
+              reconciliationExceptionCode: entry.data.reconciliationStatus === 'reconciled' ? null : entry.data.reconciliationExceptionCode,
+              ...(previous.reconciliationStatus === 'pending_balance_transaction' && entry.data.reconciliationStatus === 'reconciled'
+                ? { reconciliationResolvedAt: FieldValue.serverTimestamp() } : {}),
+              recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+            }, { merge: true });
           }
         });
         if (!eventSnapshot.exists) transaction.create(eventRef, {

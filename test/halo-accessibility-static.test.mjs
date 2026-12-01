@@ -52,7 +52,24 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
   assert.match(adminJs, /button\.setAttribute\('aria-selected', String\(selected\)\)/);
   assert.match(adminJs, /panel\.hidden = !selected/);
   assert.match(adminJs, /\['ArrowLeft', 'ArrowRight', 'Home', 'End'\]/);
-  assert.match(admin, /admin\.js\?v=12/);
+  assert.match(admin, /admin\.js\?v=14/);
+});
+
+test('HALO admin login exposes password sign-in and setup with Google as an alternative', () => {
+  assert.match(admin, /id="email-sign-in-form"/);
+  assert.match(admin, /Account → Admin password to add password sign-in/);
+  assert.match(admin, /Reset an existing password by email/);
+  assert.match(admin, /Continue with Google instead/);
+  assert.doesNotMatch(admin, /<details class="admin-password-sign-in">/);
+  assert.match(adminCss, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.match(adminCss, /\.admin-password-sign-in:not\(\[open\]\)\s*>\s*:not\(summary\)\s*\{\s*display:\s*none\s*!important;\s*\}/);
+});
+
+test('HALO admin login errors do not direct Google-only administrators to password recovery', () => {
+  assert.match(adminJs, /Ask the HALO owner to restore Google sign-in access/);
+  assert.match(adminJs, /For a Google-only account, sign in with Google and add password sign-in from Account\./);
+  assert.match(adminJs, /Too many attempts\. Wait a moment before trying again\./);
+  assert.doesNotMatch(adminJs, /Too many attempts\. Wait a moment or reset your password\./);
 });
 
 test('administrator MFA enrollment and sign-in use accessible inline TOTP forms', () => {
@@ -63,6 +80,15 @@ test('administrator MFA enrollment and sign-in use accessible inline TOTP forms'
   assert.match(admin, /id="authenticator-secret"[^>]*aria-live="polite"/);
   assert.match(adminJs, /resolver\.resolveSignIn\(/);
   assert.match(adminJs, /multiFactor\(user\)\.enroll\(/);
+  assert.match(admin, /id="admin-mfa-gate"[^>]*role="status"[^>]*hidden/);
+  assert.match(adminJs, /factor\.factorId === TotpMultiFactorGenerator\.FACTOR_ID/);
+  assert.match(adminJs, /!hasAuthenticator && tab\.dataset\.adminTab !== 'account'/);
+  assert.match(adminJs, /Complete authenticator setup to access the HALO catalogue/);
+  const mfaGate = adminJs.indexOf('if (!hasAuthenticator)');
+  assert.ok(mfaGate >= 0);
+  for (const protectedLoad of ['watchProducts();', 'loadOrders();', 'loadFinancialReport();']) {
+    assert.ok(mfaGate < adminJs.indexOf(protectedLoad), `${protectedLoad} must run only after the TOTP gate`);
+  }
   const mfaHandlers = adminJs.slice(adminJs.indexOf('async function completeAdminSignIn'), adminJs.indexOf("$('#password-reset')"));
   assert.doesNotMatch(mfaHandlers, /window\.prompt/);
 });

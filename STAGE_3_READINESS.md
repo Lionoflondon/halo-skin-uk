@@ -1,6 +1,6 @@
 # HALO Stage 3 — Hosted staging and production readiness
 
-Review date: 20 November 2026. This report records the work completed in this workspace and the hosted evidence available today. It does not certify a production release.
+Review date: 20 November 2026. This is a historical snapshot of work and hosted evidence from that date; it does not certify a production release. The owner later directed that this report and the evidence register must not decide or impose commercial readiness.
 
 ## Hosted infrastructure
 
@@ -12,7 +12,7 @@ Review date: 20 November 2026. This report records the work completed in this wo
 
 ## Independent local work
 
-- Added [UK skincare compliance register](SKINCARE_COMPLIANCE_REGISTER.md) for all four current storefront products. Every evidence field is explicitly marked not supplied and every product is on hold; no compliance evidence was fabricated.
+- Added [UK skincare compliance register](SKINCARE_COMPLIANCE_REGISTER.md) for all four current storefront products. Every evidence field is explicitly marked not supplied; no compliance evidence was fabricated. This historical report does not assign a commercial hold or determine readiness.
 - Added GitHub Actions checks for pull requests and pushes to `main`.
 - Added a manual deployment workflow gated on the `halo-staging` GitHub environment, workload identity, explicit staging project ID, and staging Firebase web configuration. It refuses the production project. GitHub environment reviewer protection and the cloud identity provider/service account have not been configured or verified; therefore this workflow is a guarded scaffold, not an available release pipeline.
 - Retained the local test-only Stripe checkout, account-ID verification, separate HALO order/event collections, admin endpoints and order/refund reducers documented in Stage 2. Same-day CIRCUM delivery remains disabled.
@@ -35,6 +35,6 @@ Review date: 20 November 2026. This report records the work completed in this wo
 6. Finish customer account authentication and order history, email notifications, stock reservation/adjustment ledger and secure admin roles/MFA; verify cancellation and refund policy handling.
 7. Configure project monitoring and alert routing, a backup schedule with restore proof, least-privilege identities, dependency controls, GitHub environment reviewers/branch protection, and a rollback procedure.
 8. Complete keyboard/screen-reader accessibility review and hosted end-to-end acceptance.
-9. Supply and review the skincare safety assessments, Responsible Person details, Product Information Files, ingredients, final labels, OPSS notifications, claims substantiation and batch traceability listed in [the compliance register](SKINCARE_COMPLIANCE_REGISTER.md). Products remain on hold until evidence is reviewed and approved.
+9. Track the skincare safety assessments, Responsible Person details, Product Information Files, ingredients, final labels, OPSS notifications, claims substantiation and batch traceability listed in [the compliance register](SKINCARE_COMPLIANCE_REGISTER.md). The evidence status is not a commercial readiness decision; only the owner determines whether products are ready for sale. Do not claim a product is legally compliant without supporting evidence.
 
 No live Stripe payments, real customer balances or production deployment were activated.

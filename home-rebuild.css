@@ -595,6 +595,7 @@
 .halo-home .drawer-head h3 { margin: 0; font-size: 2rem; }
 .halo-home .close { font-size: 1.8rem; }
 .halo-home .cart-progress { padding: 16px 28px; border-bottom: 1px solid var(--halo-line); }
+.halo-home .commercial-hold-notice { max-width: 900px; margin: 0 auto 28px; padding: 16px 20px; border: 1px solid var(--halo-line); border-radius: 16px; background: rgba(255,255,255,.66); color: var(--ink); font-size: .82rem; line-height: 1.6; text-align: center; }
 .halo-home .cart-progress > span { display: block; width: 0; height: 2px; border-radius: 2px; background: var(--halo-iridescent); transition: width .4s ease; }
 .halo-home .cart-progress p { margin: 9px 0 0; color: var(--ink-muted); font-size: .68rem; text-align: center; }
 .halo-home .cart-items { overflow: auto; }
@@ -1199,6 +1200,7 @@
 }
 
 @media (max-width: 760px) {
+  .halo-home .commercial-hold-notice { margin: 0 18px 20px; padding: 13px 15px; font-size: .75rem; }
   .halo-home .hero {
     min-height: 720px;
     height: calc(100svh - 104px);

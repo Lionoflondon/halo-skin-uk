@@ -1,6 +1,6 @@
 # HALO UK skincare compliance evidence register
 
-**Commercial launch status: HOLD for all listed products.** This register tracks evidence supplied to HALO; it does not certify legal compliance. No supporting product compliance documents were present in the reviewed repository as of 29 November 2026. Product listings, marketing copy, ingredient-themed claims, and images are not substitutes for the documents below.
+**Commercial readiness decision: owner-controlled; not set by this register.** This register tracks evidence supplied to HALO; it does not impose a commercial hold or certify legal compliance. No supporting product compliance documents were present in the reviewed repository as of 29 November 2026. Product listings, marketing copy, ingredient-themed claims, and images are not substitutes for the evidence listed below.
 
 The identifiers below are current storefront catalogue IDs and variant IDs, not confirmed manufacturer SKUs. Obtain the supplier/manufacturer SKU, exact formula/version, pack size and responsible legal entity before linking evidence. Keep one record per formula, shade, pack size and material formulation or label revision where those differ.
 
@@ -15,12 +15,12 @@ No row may be marked verified based on a supplier assertion, website text, produ
 
 ## Product register
 
-| Storefront ID | Variant ID | Current display name | Current description | Confirmed manufacturer SKU / formula version | Commercial status |
+| Storefront ID | Variant ID | Current display name | Current description | Confirmed manufacturer SKU / formula version | Owner's commercial decision |
 |---|---|---|---|---|---|
-| `demo-1` | `demo-v1` | Lip Peptide Treatment | Softening clear treatment | Not supplied | HOLD |
-| `demo-2` | `demo-v2` | Peptide Lip Tint — Pink veil | Tint | Not supplied | HOLD |
-| `demo-3` | `demo-v3` | Peptide Lip Tint — Cocoa rose | Tint | Not supplied | HOLD |
-| `demo-4` | `demo-v4` | The Halo Lip Trio | Three everyday shades; component formulas/shades not documented | Not supplied | HOLD |
+| `demo-1` | `demo-v1` | Lip Peptide Treatment | Softening clear treatment | Not supplied | Not recorded |
+| `demo-2` | `demo-v2` | Peptide Lip Tint — Pink veil | Tint | Not supplied | Not recorded |
+| `demo-3` | `demo-v3` | Peptide Lip Tint — Cocoa rose | Tint | Not supplied | Not recorded |
+| `demo-4` | `demo-v4` | The Halo Lip Trio | Three everyday shades; component formulas/shades not documented | Not supplied | Not recorded |
 
 ## Required evidence per product or kit component
 
@@ -40,14 +40,14 @@ Record a separate evidence entry for each product/formula and each of the three 
 | Adverse effects and recall | Named safety/incident contact, serious undesirable effects escalation, complaint handling, batch traceability, withdrawal/recall steps and current contact details | Not supplied |
 | Kit-specific review | For `demo-4`, complete component mapping, evidence for each formula/shade, final outer and inner packaging, net quantity presentation, kit claims and proof the kit notification/PIF records cover the marketed set as required | Not supplied |
 
-## Verification and release gate
+## Evidence review notes
 
-A product may leave HOLD only after the evidence pack for its exact formula, shade, pack and current label has been received and reviewed; discrepancies have been resolved; the Responsible Person and notification record are confirmed; and the business owner records the commercial release decision. Record who performed each verification and when. If a formula, supplier, manufacturing site, shade, packaging or claim changes, reassess the affected evidence before sale resumes.
+This register does not decide whether missing evidence blocks sale. The business owner sets the commercial readiness criteria and records any release decision. Evidence records should identify the exact formula, shade, pack and label reviewed, the verifier and date. If a formula, supplier, manufacturing site, shade, packaging or claim changes, reassess the affected evidence as directed by the owner.
 
-No product has been marked compliant or released by this document. Synthetic staging catalogues and orders must remain separate from commercial availability; staging activity is not evidence of product compliance or authorization to sell.
+No product has been marked legally compliant or released by this document. Synthetic staging catalogues and orders remain separate from production records; staging activity is not evidence of product compliance.
 
 ## Evidence log
 
 | Date | Product / evidence item | Artifact reference | Status and verification result | Verified by | Follow-up owner / due date |
 |---|---|---|---|---|---|
-| 2026-11-29 | Initial register created from current source catalogue | HALO repository source; no supplier or regulatory evidence artifacts supplied | Not supplied; all products remain HOLD | Codex source review | HALO owner to supply product-specific evidence |
+| 2026-11-29 | Initial register created from current source catalogue | HALO repository source; no supplier or regulatory evidence artifacts supplied | Evidence not supplied; commercial decision not recorded here | Codex source review | Owner-controlled |

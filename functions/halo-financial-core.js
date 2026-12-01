@@ -23,7 +23,7 @@ function haloFinancialEntry({ balanceTransaction, stripeAccountId, orderId, sour
     reportingCategory: String(balanceTransaction.reporting_category || ''),
     balanceStatus: String(balanceTransaction.status || ''),
     createdAtUnix: balanceTransaction.created, availableOnUnix: balanceTransaction.available_on,
-    reconciliationStatus: 'reconciled'
+    reconciliationStatus: 'reconciled', reconciliationExceptionCode: null, reconciliationAttemptCount: 0
   };
 }
 
@@ -36,7 +36,8 @@ function pendingHaloFinancialEntry({ stripeAccountId, orderId, sourceType, sourc
   return {
     brand: 'HALO', store: 'halo', orderId, sourceType, sourceId, paymentIntentId,
     stripeAccountId, grossPence, feePence: null, netPence: null, currency: 'GBP',
-    balanceTransactionId: null, reconciliationStatus: 'pending_balance_transaction'
+    balanceTransactionId: null, reconciliationStatus: 'pending_balance_transaction',
+    reconciliationExceptionCode: 'balance_transaction_pending', reconciliationAttemptCount: 0
   };
 }
 

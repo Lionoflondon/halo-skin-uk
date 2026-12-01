@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Italiana&display=swap">
-    <link rel="stylesheet" href="admin.css?v=3">
+    <link rel="stylesheet" href="admin.css?v=4">
     <link rel="stylesheet" href="logo.css?v=5">
   </head>
   <body>
@@ -24,15 +24,14 @@
       <section class="login-panel" id="login-panel">
         <p class="eyebrow">HALO ADMIN</p>
         <h1>Manage the<br><em>Halo collection.</em></h1>
-        <p>Sign in with the verified Halo administrator account to add products, update prices and control availability.</p>
+        <p>For a Google-only HALO admin account, choose Google sign-in, then open Account → Admin password to add password sign-in. Use email reset only for an account that already has a password.</p>
         <form class="auth-form" id="email-sign-in-form">
           <label>Email address<input id="admin-email" type="email" autocomplete="username" value="ayojason600@gmail.com" required></label>
           <label>Password<input id="admin-password" type="password" autocomplete="current-password" required></label>
-          <button class="primary-button" id="email-sign-in" type="submit">Sign in</button>
+          <button class="primary-button" id="email-sign-in" type="submit">Sign in with password</button>
         </form>
-        <button class="password-reset-button" id="password-reset" type="button">Create or reset password</button>
-        <div class="auth-divider"><span>or</span></div>
-        <button class="secondary-button google-sign-in" id="google-sign-in" type="button">Continue with Google</button>
+        <button class="password-reset-button" id="password-reset" type="button">Reset an existing password by email</button>
+        <button class="secondary-button google-sign-in" id="google-sign-in" type="button">Continue with Google instead</button>
         <p class="form-message" id="login-message" role="status"></p>
         <form class="auth-form" id="mfa-challenge-form" hidden>
           <p>Enter the six-digit code from your HALO administrator authenticator app.</p>
@@ -48,6 +47,7 @@
           <div><p class="eyebrow">HALO CONTROL ROOM</p><h1>Store management</h1></div>
           <a class="store-link" href="index.html#shop" target="_blank" rel="noopener">View storefront ↗</a>
         </div>
+        <p class="notice" id="admin-mfa-gate" role="status" hidden>Set up your HALO authenticator in Account before opening products, orders or financial records. After enrollment, sign in again and enter your authenticator code.</p>
 
         <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
           <button class="admin-tab active" id="admin-tab-products" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-products" tabindex="0" data-admin-tab="products">Products</button>
@@ -137,7 +137,7 @@
           <p class="notice" id="finance-notice">This report includes HALO-labelled Stripe transactions only and keeps them separate from CORPVS CHRISTI and other Rothcross businesses.</p>
           <p class="catalogue-summary" id="finance-account">Waiting for a secure staging reconciliation.</p>
           <div class="status-row finance-totals" id="finance-totals" aria-live="polite"></div>
-          <div class="table-wrap"><table><thead><tr><th>Source</th><th>Order</th><th>Gross</th><th>Processor fee</th><th>Net</th><th>Reconciliation</th></tr></thead><tbody id="finance-entries"><tr><td colspan="6" class="empty">No reconciliation loaded.</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Source</th><th>Order</th><th>Gross</th><th>Processor fee</th><th>Net</th><th>Reconciliation</th><th>Issue / attempts</th></tr></thead><tbody id="finance-entries"><tr><td colspan="7" class="empty">No reconciliation loaded.</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-section" id="admin-panel-rewards" role="tabpanel" aria-labelledby="admin-tab-rewards" tabindex="0" hidden data-admin-panel="rewards">
@@ -189,6 +189,6 @@
 
     <script src="firebase-config.js"></script>
     <script src="delivery-config.js"></script>
-    <script type="module" src="admin.js?v=12"></script>
+    <script type="module" src="admin.js?v=14"></script>
   </body>
 </html>

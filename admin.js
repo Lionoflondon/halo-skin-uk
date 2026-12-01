@@ -36,7 +36,7 @@ const auth = getAuth(firebaseApp);
 const appCheckApi = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check.js');
 const appCheckSiteKey = firebaseConfig?.appCheckSiteKey;
 const appCheck = appCheckSiteKey ? appCheckApi.initializeAppCheck(firebaseApp, {
-  provider: new appCheckApi.ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true
+  provider: new appCheckApi.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true
 }) : null;
 await setPersistence(auth, browserLocalPersistence);
 const database = getFirestore(firebaseApp);
@@ -56,6 +56,7 @@ if (firebaseConfig?.rothEnabled !== true) {
   document.querySelector('[data-admin-tab="rewards"]')?.setAttribute('hidden', '');
   document.querySelector('[data-admin-panel="rewards"]')?.setAttribute('hidden', '');
 }
+const permanentlyHiddenAdminTabs = new Set($$('.admin-tab').filter(tab => tab.hidden));
 
 async function getProtectedRequestHeaders(user = auth.currentUser, extra = {}) {
   if (!appCheck) throw new Error('Secure request protection is not configured yet.');
@@ -337,8 +338,12 @@ async function loadFinancialReport() {
     ].map(([label, value]) => `<span class="pill">${label}: ${money(Number(value) / 100)}</span>`).join('');
     const entries = result.entries || [];
     $('#finance-entries').innerHTML = entries.length
-      ? entries.map(entry => `<tr><td>${escapeHtml(entry.sourceType)} · ${escapeHtml(entry.sourceId)}</td><td>${escapeHtml(entry.orderId)}</td><td>${money(Number(entry.grossPence) / 100)}</td><td>${entry.feePence === null ? '—' : money(Number(entry.feePence) / 100)}</td><td>${entry.netPence === null ? '—' : money(Number(entry.netPence) / 100)}</td><td>${escapeHtml(entry.reconciliationStatus)}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="empty">No HALO Stripe transactions found.</td></tr>';
+      ? entries.map(entry => {
+        const issue = entry.reconciliationExceptionCode
+          ? `${escapeHtml(entry.reconciliationExceptionCode)} · ${Number(entry.reconciliationAttemptCount) || 0} attempts` : '—';
+        return `<tr><td>${escapeHtml(entry.sourceType)} · ${escapeHtml(entry.sourceId)}</td><td>${escapeHtml(entry.orderId)}</td><td>${money(Number(entry.grossPence) / 100)}</td><td>${entry.feePence === null ? '—' : money(Number(entry.feePence) / 100)}</td><td>${entry.netPence === null ? '—' : money(Number(entry.netPence) / 100)}</td><td>${escapeHtml(entry.reconciliationStatus)}</td><td>${issue}</td></tr>`;
+      }).join('')
+      : '<tr><td colspan="7" class="empty">No HALO Stripe transactions found.</td></tr>';
     $('#reconcile-finance').hidden = Number(result.pendingCount) === 0 && result.complete === true;
     notice.textContent = `${result.reconciledCount} reconciled entries · ${result.pendingCount} pending balance transactions. ${result.complete ? 'Totals include all scanned HALO entries.' : `Only the first ${Number(result.scannedCount) || 0} ledger records were scanned; totals are incomplete.`} Reconciled totals exclude pending entries.`;
   } catch (error) {
@@ -407,11 +412,29 @@ onAuthStateChanged(auth, async user => {
   if (allowed) {
     $('#account-email').textContent = user.email;
     message($('#login-message'), '');
+    const hasAuthenticator = multiFactor(user).enrolledFactors.some(
+      factor => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID
+    );
+    $('#admin-mfa-gate').hidden = hasAuthenticator;
+    $$('.admin-tab').forEach(tab => {
+      tab.hidden = permanentlyHiddenAdminTabs.has(tab) || (!hasAuthenticator && tab.dataset.adminTab !== 'account');
+    });
+    if (!hasAuthenticator) {
+      unsubscribeProducts?.();
+      $('#admin-products').replaceChildren();
+      $('#catalogue-summary').textContent = 'Complete authenticator setup to access the HALO catalogue.';
+      $('#orders').replaceChildren();
+      switchTab('account');
+      return;
+    }
+    switchTab('products');
     watchProducts();
     loadOrders();
     loadFinancialReport();
     return;
   }
+  $('#admin-mfa-gate').hidden = true;
+  $$('.admin-tab').forEach(tab => { tab.hidden = permanentlyHiddenAdminTabs.has(tab); });
   unsubscribeProducts?.();
   $('#orders').replaceChildren();
   if (user) {
@@ -477,7 +500,7 @@ $('#google-sign-in').addEventListener('click', async () => {
     message(
       $('#login-message'),
       needsSetup
-        ? 'Google sign-in is not available. Use your Halo admin email and password.'
+        ? 'Google sign-in is not available for this Halo admin account. Ask the HALO owner to restore Google sign-in access.'
         : (error.message === 'Authenticator sign-in was cancelled.'
           ? error.message
           : (error.message || 'Sign-in was not completed.')),
@@ -503,8 +526,8 @@ $('#email-sign-in-form').addEventListener('submit', async event => {
       ? error.message
       : (error.message === 'No supported authenticator is enrolled.'
         ? 'This administrator account needs a supported authenticator factor. Contact the HALO owner.'
-        : (error.code === 'auth/too-many-requests'
-          ? 'Too many attempts. Wait a moment or reset your password.'
+      : (error.code === 'auth/too-many-requests'
+          ? 'Too many attempts. Wait a moment before trying again.'
           : 'The email or password was not recognised.'));
     message($('#login-message'), friendlyMessage, 'error');
   } finally {
@@ -658,7 +681,7 @@ $('#password-reset').addEventListener('click', async () => {
   message($('#login-message'), 'Sending a secure password setup email…');
   try {
     await sendPasswordResetEmail(auth, email);
-    message($('#login-message'), 'Password email sent. Follow the secure link in your inbox, then return here to sign in.', 'success');
+    message($('#login-message'), 'Password reset email sent. For a Google-only account, sign in with Google and add password sign-in from Account.', 'success');
   } catch (error) {
     message($('#login-message'), 'The password email could not be sent. Use Google sign-in or try again shortly.', 'error');
   } finally {
