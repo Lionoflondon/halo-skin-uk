@@ -18,8 +18,8 @@ Firestore scheduled backups are billable storage and are not part of the free qu
 4. Verify the restored database location, document counts, security rules, indexes, and synthetic checkout/admin smoke checks before directing any staging traffic to it.
 5. Keep the existing staging default database intact until the owner approves a cutover. Record restore start/end, source backup, destination ID, validation results, and cleanup approval.
 
-## Current staging status — 29 November 2026
+## Current staging status — 1 December 2026
 
-In Firebase Console for `halo-skin-uk-stg` / `(default)` in `europe-west2`, the daily scheduled backup was saved with **7-day retention**. Weekly backups remain off and point-in-time recovery remains off. This confirms the schedule configuration only; the first backup's completion has not yet been verified and no restore drill or restored database has been performed. A restore drill and evidence record remain required before recovery is considered tested.
+In Codex Browser, Google Cloud Console project `halo-skin-uk-stg` / `(default)` in `europe-west2` shows daily scheduled backups with **7-day retention**, weekly backups off, and point-in-time recovery off. One backup is **Available**: snapshot **30 November 2026, 04:13:30 UTC**, expires **7 December 2026, 04:13:30 UTC**. The backup is an actual completed snapshot, not only a configured schedule. No restore drill or restored database has been performed. The backup table does not show snapshot size; the console states restores are charged based on backup size, so estimate that charge before starting a restore.
 
 The manual workflow was tried twice: `main` was rejected by the protected `halo-staging` environment, then `codex/halo-stage4` reached its staging validation and failed because `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` lacks permission to describe the Firestore database. Both attempts stopped before schedule mutation. The schedule was configured separately in the authenticated Firebase Console; no IAM grant or production change was made. The workflow IAM should be narrowed and explicitly approved before its next run.
