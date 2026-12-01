@@ -1,6 +1,14 @@
 # HALO production readiness report
 
-**Snapshot:** 30 November 2026 (owner-directed Stripe test-mode storefront work in progress; no new deployment)
+**Snapshot:** 1 December 2026 (owner-directed Stripe test-mode storefront work in progress; no new deployment)
+
+### Readiness continuation — 1 December 2026
+
+- The current local `codex/halo-stage4` head is `1f1cb3093b95b9d607885a558ce7d4599f514ae2`; it matches the GitHub branch head. GitHub comparison reports 29 commits ahead of `main` and one merge commit behind. PR #2 is merged to `main`; PR #1 remains open against the staging branch. Creating a follow-up PR through the connected GitHub integration returned HTTP 403, and the local Git fetch could not resolve `github.com`; no remote branch or pull request was changed.
+- Fresh read-only Firebase CLI inventory: `firebase functions:list --project halo-skin-uk-stg --json` returned an empty result. Therefore the deployed staging API routes are still absent. No deployment, order, refund, or payment was attempted.
+- The workspace `npm test` passed 113 tests: 39 storefront/configuration and 74 Functions tests. `git diff --check` passed. No source files remain modified in the worktree.
+- Codex Browser reconnection failed because the Mac is locked and browser transport is unavailable. Production-domain and App Check console state could not be refreshed in this continuation. The latest prior browser observation recorded App Check as unregistered; treat it as a pending gate until a fresh console check.
+- Do not deploy the production test-mode Hosting workflow while the staging Functions inventory is empty: its test checkout would route to missing HALO endpoints. The test-mode workflow remains source-only; live Stripe is not configured or activated.
 
 ### Owner-directed checkout implementation — 30 November 2026
 
