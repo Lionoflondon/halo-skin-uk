@@ -1,6 +1,13 @@
 # HALO production readiness report
 
-**Snapshot:** 1 December 2026 (HALO staging Hosting version `57f84f65686f33bf` deployed at 12:13:55 UTC; HALO admin password setup awaits the owner; staging Functions inventory is empty)
+**Snapshot:** 1 December 2026 (HALO staging Hosting version `57f84f65686f33bf` deployed at 12:13:55 UTC; latest source head `f623286`; Functions deployment blocked by missing deploy-identity Secret Manager metadata access; HALO admin password setup awaits the owner)
+
+### Current release and backend gate — 1 December 2026
+
+- Current branch head `f623286` (`fix(halo): clarify staging secret metadata gate`) passed GitHub Actions [46645450826](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46645450826). Local `npm test` passed 123 tests (42 storefront/configuration and 81 Functions), plus `node --check functions/index.js`, `node --check admin.js`, and `git diff --check`.
+- Protected staging Functions-smoke run [46644713427](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46644713427) passed tests, exact staging-project validation and GitHub OIDC, then failed before deployment: the deploy identity lacks `secretmanager.secrets.get` on `STRIPE_SECRET_KEY` for replication-metadata inspection. No Functions were deployed. A staging-only role limited to `secretmanager.secrets.get` and `secretmanager.versions.list` on only HALO's Stripe test-key and webhook-secret resources is proposed in `STAGING_IAM_PLAN.md` and awaits owner approval; it does not read secret payloads.
+- Latest finalized Hosting-only staging release remains version `57f84f65686f33bf` at [https://halo-skin-uk-stg.web.app](https://halo-skin-uk-stg.web.app). The public page could not be fetched from this environment because DNS resolution failed. Functions inventory remains empty, so no hosted checkout, refund, webhook, ROTH, CIRCUM or admin-data journey is accepted by this release.
+- The admin password screen provides a Google-account linking path under Account → Admin password; a password setup email was previously requested, but no credential was set by Codex. The owner must sign in and enter the password privately. The live password flow and MFA completion remain unverified.
 
 ### Branch verification refresh — 1 December 2026
 
