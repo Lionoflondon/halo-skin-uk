@@ -4,10 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       scope:
-        description: Deploy only the customer-facing HALO site, or deploy all staging services
+        description: Deploy HALO Hosting, test-disabled Functions for smoke checks, or all staging services
         type: choice
         options:
           - hosting-only
+          - functions-smoke
           - full-staging
         default: hosting-only
         required: true
@@ -39,7 +40,7 @@ jobs:
           test -n "$PROJECT_ID"
           test "$PROJECT_ID" != "halo-skin-uk"
           test "$PROJECT_ID" = "halo-skin-uk-stg"
-          case "$DEPLOY_SCOPE" in hosting-only|full-staging) ;; *) echo "Unknown HALO staging deployment scope" >&2; exit 1;; esac
+          case "$DEPLOY_SCOPE" in hosting-only|functions-smoke|full-staging) ;; *) echo "Unknown HALO staging deployment scope" >&2; exit 1;; esac
       - name: Inject the staging Firebase web configuration
         env:
           DEPLOY_SCOPE: ${{ inputs.scope }}
@@ -58,10 +59,11 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const scope = process.env.DEPLOY_SCOPE;
-          if (!['hosting-only', 'full-staging'].includes(scope)) throw new Error('Select a valid HALO staging deployment scope.');
+          if (!['hosting-only', 'functions-smoke', 'full-staging'].includes(scope)) throw new Error('Select a valid HALO staging deployment scope.');
           const fullStaging = scope === 'full-staging';
+          const deployFunctions = ['functions-smoke', 'full-staging'].includes(scope);
           const runtimeServiceAccount = process.env.FUNCTIONS_RUNTIME_SERVICE_ACCOUNT || '';
-          if (fullStaging && !/^[a-z][a-z0-9-]{4,28}[a-z0-9]@halo-skin-uk-stg\.iam\.gserviceaccount\.com$/.test(runtimeServiceAccount)) {
+          if (deployFunctions && !/^[a-z][a-z0-9-]{4,28}[a-z0-9]@halo-skin-uk-stg\.iam\.gserviceaccount\.com$/.test(runtimeServiceAccount)) {
             throw new Error('Set a dedicated HALO Functions runtime service account in halo-staging; do not use the project default Editor identity.');
           }
           const rothFields = ['ROTH_API_ORIGIN', 'ROTH_MERCHANT_KEY_ID', 'ROTH_BUSINESS_ID'];
@@ -84,11 +86,11 @@ jobs:
           const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
           firebase.hosting.site = process.env.PROJECT_ID;
           fs.writeFileSync('firebase.json', JSON.stringify(firebase, null, 2));
-          if (fullStaging) {
+          if (deployFunctions) {
             const functionEnv = [
               `HALO_SITE_URL=${stagingUrl}`,
               `HALO_CHECKOUT_ALLOWED_ORIGINS=${stagingUrl},https://haloskinuk.com,https://www.haloskinuk.com`,
-              'HALO_TEST_CHECKOUT_ENABLED=true',
+              `HALO_TEST_CHECKOUT_ENABLED=${fullStaging ? 'true' : 'false'}`,
               `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT=${runtimeServiceAccount}`
             ];
             if (rothConfigured) functionEnv.push(
@@ -120,7 +122,7 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - name: Verify HALO payment and ROTH staging secrets in London Secret Manager
-        if: ${{ inputs.scope == 'full-staging' }}
+        if: ${{ inputs.scope == 'functions-smoke' || inputs.scope == 'full-staging' }}
         env:
           PROJECT_ID: ${{ vars.HALO_STAGING_PROJECT_ID }}
           ROTH_API_ORIGIN: ${{ vars.HALO_ROTH_API_ORIGIN }}
@@ -163,6 +165,8 @@ jobs:
         run: |
           if [[ "$DEPLOY_SCOPE" == "hosting-only" ]]; then
             npx --yes firebase-tools@15.6.0 deploy --only hosting --project "$PROJECT_ID" --non-interactive
+          elif [[ "$DEPLOY_SCOPE" == "functions-smoke" ]]; then
+            npx --yes firebase-tools@15.6.0 deploy --only functions --project "$PROJECT_ID" --non-interactive
           elif [[ "$DEPLOY_SCOPE" == "full-staging" ]]; then
             npx --yes firebase-tools@15.6.0 deploy --only hosting,functions,firestore:rules,firestore:indexes,auth --project "$PROJECT_ID" --non-interactive
           else
@@ -170,5 +174,5 @@ jobs:
             exit 1
           fi
       - name: Verify staging API auth and method gates without creating data
-        if: ${{ inputs.scope == 'full-staging' }}
+        if: ${{ inputs.scope == 'functions-smoke' || inputs.scope == 'full-staging' }}
         run: node scripts/verify-halo-staging.mjs

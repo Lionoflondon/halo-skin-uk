@@ -20,7 +20,7 @@ test('readiness documentation distinguishes manual staging workflows from produc
 
 test('HALO deployment stays manual, serialized and behind the staging environment gate', () => {
   assert.match(workflow, /^on:\n  workflow_dispatch:\n    inputs:\n      scope:/m);
-  assert.match(workflow, /options:\n          - hosting-only\n          - full-staging\n        default: hosting-only/);
+  assert.match(workflow, /options:\n          - hosting-only\n          - functions-smoke\n          - full-staging\n        default: hosting-only/);
   assert.match(workflow, /group: halo-staging-deploy\n  cancel-in-progress: false/);
   assert.match(workflow, /environment: halo-staging/);
   assert.match(workflow, /HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT/);
@@ -29,8 +29,12 @@ test('HALO deployment stays manual, serialized and behind the staging environmen
   assert.match(workflow, /test "\$PROJECT_ID" != "halo-skin-uk"[\s\S]*test "\$PROJECT_ID" = "halo-skin-uk-stg"/);
   assert.doesNotMatch(workflow, /ROTHCROSS_STRIPE_ACCOUNT_ID|STRIPE_ACCOUNT_ID/);
   assert.match(workflow, /DEPLOY_SCOPE" == "hosting-only"[\s\S]*firebase-tools@[^\s]+ deploy --only hosting --project "\$PROJECT_ID"/);
+  assert.match(workflow, /DEPLOY_SCOPE" == "functions-smoke"[\s\S]*firebase-tools@[^\s]+ deploy --only functions --project "\$PROJECT_ID"/);
   assert.match(workflow, /DEPLOY_SCOPE" == "full-staging"[\s\S]*firebase-tools@[^\s]+ deploy --only hosting,functions,firestore:rules,firestore:indexes,auth --project "\$PROJECT_ID"/);
-  assert.match(workflow, /if: \$\{\{ inputs\.scope == 'full-staging' \}\}/);
+  assert.match(workflow, /HALO_TEST_CHECKOUT_ENABLED=\$\{fullStaging \? 'true' : 'false'\}/);
+  assert.match(workflow, /if \(fullStaging\) required\.push\('APPCHECK_SITE_KEY'\)/);
+  assert.match(workflow, /if: \$\{\{ inputs\.scope == 'functions-smoke' \|\| inputs\.scope == 'full-staging' \}\}/);
+  assert.match(workflow, /functions-smoke[\s\S]*HALO_TEST_CHECKOUT_ENABLED/);
   assert.match(workflow, /firebase-tools@15\.6\.0 deploy --only hosting,functions,firestore:rules,firestore:indexes,auth/);
   assert.doesNotMatch(workflow, /firebase-tools@13\./);
 });
@@ -80,7 +84,8 @@ test('hosting-only releases keep payments closed until the full staging configur
   const functions = fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8');
   assert.match(workflow, /required\.push\('APPCHECK_SITE_KEY'\)/);
   assert.match(workflow, /HALO_HOSTED_CHECKOUT_ENABLED = \$\{JSON\.stringify\(fullStaging\)\}/);
-  assert.match(workflow, /HALO_TEST_CHECKOUT_ENABLED=true/);
+  assert.match(workflow, /HALO_TEST_CHECKOUT_ENABLED=\$\{fullStaging \? 'true' : 'false'\}/);
+  assert.match(workflow, /if \(fullStaging\) required\.push\('APPCHECK_SITE_KEY'\)/);
   assert.match(functions, /if \(!isStagingTestCheckoutEnabled\([\s\S]*'checkout_disabled'/);
   const cardCheckout = functions.slice(functions.indexOf('exports.createCheckoutSession ='), functions.indexOf('exports.customerOrders ='));
   const rothCheckout = functions.slice(functions.indexOf('exports.createRothOrder ='), functions.indexOf('exports.rothIssueReward ='));
@@ -198,8 +203,8 @@ test('HALO staging deploy verifies pre-provisioned secrets without reading or co
   assert.doesNotMatch(workflow, /gcloud secrets versions access|STRIPE_SECRET_KEY: \$\{\{ secrets\./);
 });
 
-test('full staging deployment checks hosted auth gates without submitting order or payment data', () => {
-  assert.match(workflow, /inputs\.scope == 'full-staging'[\s\S]*node scripts\/verify-halo-staging\.mjs/);
+test('backend smoke and full staging check hosted API gates without submitting order or payment data', () => {
+  assert.match(workflow, /inputs\.scope == 'functions-smoke' \|\| inputs\.scope == 'full-staging'[\s\S]*node scripts\/verify-halo-staging\.mjs/);
   const smoke = fs.readFileSync(path.join(__dirname, '../../scripts/verify-halo-staging.mjs'), 'utf8');
   assert.match(smoke, /https:\/\/halo-skin-uk-stg\.web\.app/);
   assert.match(smoke, /createCheckoutSession[\s\S]*method: 'OPTIONS'/);
