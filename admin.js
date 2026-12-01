@@ -56,6 +56,7 @@ if (firebaseConfig?.rothEnabled !== true) {
   document.querySelector('[data-admin-tab="rewards"]')?.setAttribute('hidden', '');
   document.querySelector('[data-admin-panel="rewards"]')?.setAttribute('hidden', '');
 }
+const permanentlyHiddenAdminTabs = new Set($$('.admin-tab').filter(tab => tab.hidden));
 
 async function getProtectedRequestHeaders(user = auth.currentUser, extra = {}) {
   if (!appCheck) throw new Error('Secure request protection is not configured yet.');
@@ -407,11 +408,29 @@ onAuthStateChanged(auth, async user => {
   if (allowed) {
     $('#account-email').textContent = user.email;
     message($('#login-message'), '');
+    const hasAuthenticator = multiFactor(user).enrolledFactors.some(
+      factor => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID
+    );
+    $('#admin-mfa-gate').hidden = hasAuthenticator;
+    $$('.admin-tab').forEach(tab => {
+      tab.hidden = permanentlyHiddenAdminTabs.has(tab) || (!hasAuthenticator && tab.dataset.adminTab !== 'account');
+    });
+    if (!hasAuthenticator) {
+      unsubscribeProducts?.();
+      $('#admin-products').replaceChildren();
+      $('#catalogue-summary').textContent = 'Complete authenticator setup to access the HALO catalogue.';
+      $('#orders').replaceChildren();
+      switchTab('account');
+      return;
+    }
+    switchTab('products');
     watchProducts();
     loadOrders();
     loadFinancialReport();
     return;
   }
+  $('#admin-mfa-gate').hidden = true;
+  $$('.admin-tab').forEach(tab => { tab.hidden = permanentlyHiddenAdminTabs.has(tab); });
   unsubscribeProducts?.();
   $('#orders').replaceChildren();
   if (user) {

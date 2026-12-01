@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Italiana&display=swap">
-    <link rel="stylesheet" href="admin.css?v=3">
+    <link rel="stylesheet" href="admin.css?v=4">
     <link rel="stylesheet" href="logo.css?v=5">
   </head>
   <body>
@@ -50,6 +50,7 @@
           <div><p class="eyebrow">HALO CONTROL ROOM</p><h1>Store management</h1></div>
           <a class="store-link" href="index.html#shop" target="_blank" rel="noopener">View storefront ↗</a>
         </div>
+        <p class="notice" id="admin-mfa-gate" role="status" hidden>Set up your HALO authenticator in Account before opening products, orders or financial records. After enrollment, sign in again and enter your authenticator code.</p>
 
         <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
           <button class="admin-tab active" id="admin-tab-products" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-products" tabindex="0" data-admin-tab="products">Products</button>
@@ -191,6 +192,6 @@
 
     <script src="firebase-config.js"></script>
     <script src="delivery-config.js"></script>
-    <script type="module" src="admin.js?v=12"></script>
+    <script type="module" src="admin.js?v=13"></script>
   </body>
 </html>

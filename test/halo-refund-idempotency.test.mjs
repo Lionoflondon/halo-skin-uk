@@ -49,6 +49,6 @@ test('rejects malformed refund order snapshots', () => {
   assert.throws(() => getRefundRequestKey(orderId, -1, { storage: null }), /snapshot is invalid/);
 });
 
-test('admin page cache key advances when refund retry logic changes', () => {
-  assert.match(adminHtml, /admin\.js\?v=12/);
+test('admin page cache key advances when admin logic changes', () => {
+  assert.match(adminHtml, /admin\.js\?v=13/);
 });

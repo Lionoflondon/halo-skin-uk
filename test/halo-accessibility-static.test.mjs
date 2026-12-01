@@ -52,7 +52,7 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
   assert.match(adminJs, /button\.setAttribute\('aria-selected', String\(selected\)\)/);
   assert.match(adminJs, /panel\.hidden = !selected/);
   assert.match(adminJs, /\['ArrowLeft', 'ArrowRight', 'Home', 'End'\]/);
-  assert.match(admin, /admin\.js\?v=12/);
+  assert.match(admin, /admin\.js\?v=13/);
 });
 
 test('HALO admin login explains the administrator Google-only sign-in method', () => {
@@ -77,6 +77,10 @@ test('administrator MFA enrollment and sign-in use accessible inline TOTP forms'
   assert.match(admin, /id="authenticator-secret"[^>]*aria-live="polite"/);
   assert.match(adminJs, /resolver\.resolveSignIn\(/);
   assert.match(adminJs, /multiFactor\(user\)\.enroll\(/);
+  assert.match(admin, /id="admin-mfa-gate"[^>]*role="status"[^>]*hidden/);
+  assert.match(adminJs, /factor\.factorId === TotpMultiFactorGenerator\.FACTOR_ID/);
+  assert.match(adminJs, /!hasAuthenticator && tab\.dataset\.adminTab !== 'account'/);
+  assert.match(adminJs, /Complete authenticator setup to access the HALO catalogue/);
   const mfaHandlers = adminJs.slice(adminJs.indexOf('async function completeAdminSignIn'), adminJs.indexOf("$('#password-reset')"));
   assert.doesNotMatch(mfaHandlers, /window\.prompt/);
 });
