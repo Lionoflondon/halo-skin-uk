@@ -1,20 +1,21 @@
 # HALO production readiness report
 
-**Snapshot:** 1 December 2026 (owner-directed Stripe test-mode storefront work in progress; no new deployment)
+**Snapshot:** 1 December 2026 (HALO staging login and test-mode checkout remain under verification; no new deployment)
 
 ### Readiness continuation — 1 December 2026
 
-- The local `codex/halo-stage4` branch contains readiness and Stripe test-mode source commits that are not published; its GitHub branch ref remains `1f1cb3093b95b9d607885a558ce7d4599f514ae2`. GitHub comparison previously reported 29 commits ahead of `main` and one merge commit behind. PR #2 is merged to `main`; PR #1 remains open against the staging branch. GitHub integration write operations for pull-request creation and blob creation returned HTTP 403; local `git fetch` could not resolve `github.com`. No remote ref was changed.
+- The isolated `codex/halo-stage4` branch is pushed to GitHub at `39163f75c7216b6b58ad92dd3082a56d3997f263`; local and remote refs matched and the worktree was clean. No merge or deployment was performed. PR #2 is merged to `main`; PR #1 remains open against the staging branch.
 - The latest successful `firebase functions:list --project halo-skin-uk-stg --json` returned an empty result. A repeat attempt in this continuation failed because the local Firebase CLI could not access its user configuration, so the empty inventory is the latest successful observation, not a fresh one. No deployment, order, refund, or payment was attempted.
-- The current local source passed 114 tests: 39 storefront/configuration and 75 Functions tests. `git diff --check` passed. The source commits remain local and unpushed.
-- Codex Browser inventory returned no browser tabs; prior reconnection reported the Mac locked. Production-domain and App Check console state could not be refreshed. The latest prior browser observation recorded App Check as unregistered; treat it as a pending gate until a fresh console check.
+- The source passed 114 tests: 39 storefront/configuration and 75 Functions tests. `git diff --check` passed before the report-only update. No deployment, order, refund, or payment was attempted.
+- In Codex Browser, the live admin page at `https://haloskinuk.com/admin` displayed the sign-in form. Firebase Authentication for production project `halo-skin-uk` listed only `halo-skin-uk.firebaseapp.com` and `halo-skin-uk.web.app` as authorized domains. The live domain `haloskinuk.com` is missing. Google OAuth from the custom domain is therefore blocked by the project's authorized-domain allowlist. Adding that exact domain requires owner approval because it expands the OAuth redirect allowlist; email/password login has not been proven broken. No account credentials were entered and no settings were changed.
+- Do not deploy the production test-mode Hosting workflow while the staging Functions inventory is empty: its test checkout would route to missing HALO endpoints. The test-mode workflow remains source-only; live Stripe is not configured or activated. App Check remains unregistered based on prior console verification.
 - Do not deploy the production test-mode Hosting workflow while the staging Functions inventory is empty: its test checkout would route to missing HALO endpoints. The test-mode workflow remains source-only; live Stripe is not configured or activated.
 
 ### Stripe test-mode checkout clarity — 1 December 2026
 
 - The card path creates Stripe-hosted Checkout Sessions with the restricted Rothcross Stripe test key, verifies the expected Rothcross test account, and records HALO-specific `store`, `brand` and `orderId` metadata. This is an actual Stripe test-mode checkout flow, not the synthetic ROTH merchant harness.
 - Renamed the backend staging gate to `HALO_TEST_CHECKOUT_ENABLED`, removed an unused storefront “synthetic sales” gate and clarified the staging checkout error text. Added regression coverage for the hosted Stripe Session call and attribution metadata.
-- Verification: `npm test` passed 114 tests (39 storefront/configuration and 75 Functions); `git diff --check` passed. The source commit is local and unpushed. No deployment or payment was attempted.
+- Verification: `npm test` passed 114 tests (39 storefront/configuration and 75 Functions); `git diff --check` passed. Source is published to the isolated feature branch. No deployment or payment was attempted.
 
 ### Owner-directed checkout implementation — 30 November 2026
 
