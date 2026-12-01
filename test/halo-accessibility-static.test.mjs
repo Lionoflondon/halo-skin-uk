@@ -57,7 +57,8 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
 
 test('HALO admin login exposes password sign-in and setup with Google as an alternative', () => {
   assert.match(admin, /id="email-sign-in-form"/);
-  assert.match(admin, /Create or reset password by email/);
+  assert.match(admin, /Account → Admin password to add password sign-in/);
+  assert.match(admin, /Reset an existing password by email/);
   assert.match(admin, /Continue with Google instead/);
   assert.doesNotMatch(admin, /<details class="admin-password-sign-in">/);
   assert.match(adminCss, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
@@ -66,6 +67,7 @@ test('HALO admin login exposes password sign-in and setup with Google as an alte
 
 test('HALO admin login errors do not direct Google-only administrators to password recovery', () => {
   assert.match(adminJs, /Ask the HALO owner to restore Google sign-in access/);
+  assert.match(adminJs, /For a Google-only account, sign in with Google and add password sign-in from Account\./);
   assert.match(adminJs, /Too many attempts\. Wait a moment before trying again\./);
   assert.doesNotMatch(adminJs, /Too many attempts\. Wait a moment or reset your password\./);
 });

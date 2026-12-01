@@ -24,13 +24,13 @@
       <section class="login-panel" id="login-panel">
         <p class="eyebrow">HALO ADMIN</p>
         <h1>Manage the<br><em>Halo collection.</em></h1>
-        <p>Sign in to HALO Admin with your authorised account. To create a password, send yourself a secure setup link first.</p>
+        <p>For a Google-only HALO admin account, choose Google sign-in, then open Account → Admin password to add password sign-in. Use email reset only for an account that already has a password.</p>
         <form class="auth-form" id="email-sign-in-form">
           <label>Email address<input id="admin-email" type="email" autocomplete="username" value="ayojason600@gmail.com" required></label>
           <label>Password<input id="admin-password" type="password" autocomplete="current-password" required></label>
           <button class="primary-button" id="email-sign-in" type="submit">Sign in with password</button>
         </form>
-        <button class="password-reset-button" id="password-reset" type="button">Create or reset password by email</button>
+        <button class="password-reset-button" id="password-reset" type="button">Reset an existing password by email</button>
         <button class="secondary-button google-sign-in" id="google-sign-in" type="button">Continue with Google instead</button>
         <p class="form-message" id="login-message" role="status"></p>
         <form class="auth-form" id="mfa-challenge-form" hidden>

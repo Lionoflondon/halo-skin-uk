@@ -681,7 +681,7 @@ $('#password-reset').addEventListener('click', async () => {
   message($('#login-message'), 'Sending a secure password setup email…');
   try {
     await sendPasswordResetEmail(auth, email);
-    message($('#login-message'), 'Password email sent. Follow the secure link in your inbox, then return here to sign in.', 'success');
+    message($('#login-message'), 'Password reset email sent. For a Google-only account, sign in with Google and add password sign-in from Account.', 'success');
   } catch (error) {
     message($('#login-message'), 'The password email could not be sent. Use Google sign-in or try again shortly.', 'error');
   } finally {
