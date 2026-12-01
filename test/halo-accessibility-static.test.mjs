@@ -81,6 +81,11 @@ test('administrator MFA enrollment and sign-in use accessible inline TOTP forms'
   assert.match(adminJs, /factor\.factorId === TotpMultiFactorGenerator\.FACTOR_ID/);
   assert.match(adminJs, /!hasAuthenticator && tab\.dataset\.adminTab !== 'account'/);
   assert.match(adminJs, /Complete authenticator setup to access the HALO catalogue/);
+  const mfaGate = adminJs.indexOf('if (!hasAuthenticator)');
+  assert.ok(mfaGate >= 0);
+  for (const protectedLoad of ['watchProducts();', 'loadOrders();', 'loadFinancialReport();']) {
+    assert.ok(mfaGate < adminJs.indexOf(protectedLoad), `${protectedLoad} must run only after the TOTP gate`);
+  }
   const mfaHandlers = adminJs.slice(adminJs.indexOf('async function completeAdminSignIn'), adminJs.indexOf("$('#password-reset')"));
   assert.doesNotMatch(mfaHandlers, /window\.prompt/);
 });
