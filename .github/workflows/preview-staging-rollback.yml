@@ -1,0 +1,56 @@
+name: Preview HALO staging Hosting recovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_id:
+        description: Existing Hosting version ID from halo-skin-uk-stg; this creates a review preview only
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: halo-staging-hosting-recovery
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment: halo-staging
+    steps:
+      - name: Validate staging project and version
+        env:
+          PROJECT_ID: ${{ vars.HALO_STAGING_PROJECT_ID }}
+          VERSION_ID: ${{ inputs.version_id }}
+        run: |
+          test "$PROJECT_ID" = "halo-skin-uk-stg"
+          test "$PROJECT_ID" != "halo-skin-uk"
+          if [[ ! "$VERSION_ID" =~ ^[A-Za-z0-9_-]{1,128}$ ]]; then
+            echo "Enter a valid Hosting version ID from HALO staging." >&2
+            exit 1
+          fi
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Clone the selected version to an isolated review channel
+        env:
+          PROJECT_ID: ${{ vars.HALO_STAGING_PROJECT_ID }}
+          VERSION_ID: ${{ inputs.version_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          CHANNEL_ID="rollback-${RUN_ID}"
+          npx --yes firebase-tools@15.6.0 hosting:clone \
+            "${PROJECT_ID}@${VERSION_ID}" \
+            "${PROJECT_ID}:${CHANNEL_ID}" \
+            --project "$PROJECT_ID" --non-interactive
+          {
+            echo "## HALO staging Hosting recovery preview"
+            echo "- Source: ${PROJECT_ID}@${VERSION_ID}"
+            echo "- Current live and production channels were not changed."
+            echo "- Review channel: https://${PROJECT_ID}--${CHANNEL_ID}.web.app"
+            echo "- Channel is temporary; use Firebase Console Hosting rollback only after reviewing the preview."
+          } >> "$GITHUB_STEP_SUMMARY"
