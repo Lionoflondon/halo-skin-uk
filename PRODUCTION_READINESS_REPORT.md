@@ -24,6 +24,7 @@
 - Browser source gates permit test checkout on the public HALO domains only when the build explicitly sets the owner-directed test-mode flag and uses staging Firebase, checkout and App Check config. Server-side checkout remains in the isolated staging Functions project, whose source rejects live-mode events. Live Stripe credentials are not used or enabled.
 - Verification on this worktree: storefront/config tests 39/39; Functions/backend tests 74/74; `git diff --check` passed. No order or payment was created. Changes are uncommitted and not deployed. The protected workflow's GitHub environment and deployment identity are not configured/verified here.
 - The previously approved staging Functions IAM bindings are now confirmed in Codex Browser. The remaining backend deployment gate is App Check registration and an accepted cost bound; no deployment or hosted acceptance was performed in this verification.
+- Fixed a staging release blocker: full staging deploys Authentication provider configuration with `--only auth`, which is supported starting in Firebase CLI 15.6.0. Both HALO deploy workflows now pin 15.6.0 instead of 13.35.1; automated tests enforce the pin. This is source/CI configuration only and has not dispatched a deployment.
 
 ### Hosted storefront observation — 29 November 2026
 

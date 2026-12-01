@@ -31,6 +31,14 @@ test('HALO deployment stays manual, serialized and behind the staging environmen
   assert.match(workflow, /DEPLOY_SCOPE" == "hosting-only"[\s\S]*firebase-tools@[^\s]+ deploy --only hosting --project "\$PROJECT_ID"/);
   assert.match(workflow, /DEPLOY_SCOPE" == "full-staging"[\s\S]*firebase-tools@[^\s]+ deploy --only hosting,functions,firestore:rules,firestore:indexes,auth --project "\$PROJECT_ID"/);
   assert.match(workflow, /if: \$\{\{ inputs\.scope == 'full-staging' \}\}/);
+  assert.match(workflow, /firebase-tools@15\.6\.0 deploy --only hosting,functions,firestore:rules,firestore:indexes,auth/);
+  assert.doesNotMatch(workflow, /firebase-tools@13\./);
+});
+
+test('all Firebase deployment workflows pin a CLI with auth provider deployment support', () => {
+  const productionTestWorkflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/deploy-production-test-mode.yml'), 'utf8');
+  assert.match(workflow, /firebase-tools@15\.6\.0/);
+  assert.match(productionTestWorkflow, /firebase-tools@15\.6\.0/);
 });
 
 test('pending financial reconciliation is routed to its protected staging Function', () => {

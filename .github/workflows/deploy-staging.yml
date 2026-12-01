@@ -162,9 +162,9 @@ jobs:
           PROJECT_ID: ${{ vars.HALO_STAGING_PROJECT_ID }}
         run: |
           if [[ "$DEPLOY_SCOPE" == "hosting-only" ]]; then
-            npx --yes firebase-tools@13.35.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
+            npx --yes firebase-tools@15.6.0 deploy --only hosting --project "$PROJECT_ID" --non-interactive
           elif [[ "$DEPLOY_SCOPE" == "full-staging" ]]; then
-            npx --yes firebase-tools@13.35.1 deploy --only hosting,functions,firestore:rules,firestore:indexes,auth --project "$PROJECT_ID" --non-interactive
+            npx --yes firebase-tools@15.6.0 deploy --only hosting,functions,firestore:rules,firestore:indexes,auth --project "$PROJECT_ID" --non-interactive
           else
             echo "Unknown HALO staging deployment scope" >&2
             exit 1

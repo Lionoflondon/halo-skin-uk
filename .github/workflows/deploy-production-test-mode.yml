@@ -41,4 +41,4 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_PRODUCTION_HOSTING_SERVICE_ACCOUNT }}
       - name: Deploy only Hosting to the existing HALO production project
-        run: npx --yes firebase-tools@13.35.1 deploy --only hosting --project halo-skin-uk --non-interactive
+        run: npx --yes firebase-tools@15.6.0 deploy --only hosting --project halo-skin-uk --non-interactive
