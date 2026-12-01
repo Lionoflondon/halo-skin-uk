@@ -59,6 +59,8 @@ test('HALO admin login explains the administrator Google-only sign-in method', (
   assert.match(admin, /administrator account currently uses Google sign-in/);
   assert.match(admin, /password from the Account tab/);
   assert.match(admin, /<summary>Use an existing admin password<\/summary>/);
+  assert.match(adminCss, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.match(adminCss, /\.admin-password-sign-in:not\(\[open\]\)\s*>\s*:not\(summary\)\s*\{\s*display:\s*none\s*!important;\s*\}/);
 });
 
 test('HALO admin login errors do not direct Google-only administrators to password recovery', () => {
