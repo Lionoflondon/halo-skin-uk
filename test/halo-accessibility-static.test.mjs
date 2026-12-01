@@ -55,10 +55,11 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
   assert.match(admin, /admin\.js\?v=13/);
 });
 
-test('HALO admin login explains the administrator Google-only sign-in method', () => {
-  assert.match(admin, /administrator account currently uses Google sign-in/);
-  assert.match(admin, /password from the Account tab/);
-  assert.match(admin, /<summary>Use an existing admin password<\/summary>/);
+test('HALO admin login exposes password sign-in and setup with Google as an alternative', () => {
+  assert.match(admin, /id="email-sign-in-form"/);
+  assert.match(admin, /Create or reset password by email/);
+  assert.match(admin, /Continue with Google instead/);
+  assert.doesNotMatch(admin, /<details class="admin-password-sign-in">/);
   assert.match(adminCss, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(adminCss, /\.admin-password-sign-in:not\(\[open\]\)\s*>\s*:not\(summary\)\s*\{\s*display:\s*none\s*!important;\s*\}/);
 });

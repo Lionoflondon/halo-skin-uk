@@ -24,17 +24,14 @@
       <section class="login-panel" id="login-panel">
         <p class="eyebrow">HALO ADMIN</p>
         <h1>Manage the<br><em>Halo collection.</em></h1>
-        <p>Your HALO administrator account currently uses Google sign-in. Continue with the Google account authorized for HALO. If you have already added a password from the Account tab, you can use it below.</p>
-        <button class="secondary-button google-sign-in" id="google-sign-in" type="button">Continue with Google</button>
-        <details class="admin-password-sign-in">
-          <summary>Use an existing admin password</summary>
-          <form class="auth-form" id="email-sign-in-form">
-            <label>Email address<input id="admin-email" type="email" autocomplete="username" value="ayojason600@gmail.com" required></label>
-            <label>Password<input id="admin-password" type="password" autocomplete="current-password" required></label>
-            <button class="primary-button" id="email-sign-in" type="submit">Sign in</button>
-          </form>
-          <button class="password-reset-button" id="password-reset" type="button">Create or reset password</button>
-        </details>
+        <p>Sign in to HALO Admin with your authorised account. To create a password, send yourself a secure setup link first.</p>
+        <form class="auth-form" id="email-sign-in-form">
+          <label>Email address<input id="admin-email" type="email" autocomplete="username" value="ayojason600@gmail.com" required></label>
+          <label>Password<input id="admin-password" type="password" autocomplete="current-password" required></label>
+          <button class="primary-button" id="email-sign-in" type="submit">Sign in with password</button>
+        </form>
+        <button class="password-reset-button" id="password-reset" type="button">Create or reset password by email</button>
+        <button class="secondary-button google-sign-in" id="google-sign-in" type="button">Continue with Google instead</button>
         <p class="form-message" id="login-message" role="status"></p>
         <form class="auth-form" id="mfa-challenge-form" hidden>
           <p>Enter the six-digit code from your HALO administrator authenticator app.</p>
