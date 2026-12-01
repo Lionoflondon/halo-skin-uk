@@ -50,5 +50,5 @@ test('rejects malformed refund order snapshots', () => {
 });
 
 test('admin page cache key advances when admin logic changes', () => {
-  assert.match(adminHtml, /admin\.js\?v=13/);
+  assert.match(adminHtml, /admin\.js\?v=14/);
 });

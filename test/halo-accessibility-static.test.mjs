@@ -52,7 +52,7 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
   assert.match(adminJs, /button\.setAttribute\('aria-selected', String\(selected\)\)/);
   assert.match(adminJs, /panel\.hidden = !selected/);
   assert.match(adminJs, /\['ArrowLeft', 'ArrowRight', 'Home', 'End'\]/);
-  assert.match(admin, /admin\.js\?v=13/);
+  assert.match(admin, /admin\.js\?v=14/);
 });
 
 test('HALO admin login exposes password sign-in and setup with Google as an alternative', () => {
