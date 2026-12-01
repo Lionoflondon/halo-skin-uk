@@ -477,7 +477,7 @@ $('#google-sign-in').addEventListener('click', async () => {
     message(
       $('#login-message'),
       needsSetup
-        ? 'Google sign-in is not available. Use your Halo admin email and password.'
+        ? 'Google sign-in is not available for this Halo admin account. Ask the HALO owner to restore Google sign-in access.'
         : (error.message === 'Authenticator sign-in was cancelled.'
           ? error.message
           : (error.message || 'Sign-in was not completed.')),
@@ -503,8 +503,8 @@ $('#email-sign-in-form').addEventListener('submit', async event => {
       ? error.message
       : (error.message === 'No supported authenticator is enrolled.'
         ? 'This administrator account needs a supported authenticator factor. Contact the HALO owner.'
-        : (error.code === 'auth/too-many-requests'
-          ? 'Too many attempts. Wait a moment or reset your password.'
+      : (error.code === 'auth/too-many-requests'
+          ? 'Too many attempts. Wait a moment before trying again.'
           : 'The email or password was not recognised.'));
     message($('#login-message'), friendlyMessage, 'error');
   } finally {

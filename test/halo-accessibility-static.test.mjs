@@ -60,6 +60,12 @@ test('HALO admin login explains the administrator Google-only sign-in method', (
   assert.match(admin, /add a password from the Account tab/);
 });
 
+test('HALO admin login errors do not direct Google-only administrators to password recovery', () => {
+  assert.match(adminJs, /Ask the HALO owner to restore Google sign-in access/);
+  assert.match(adminJs, /Too many attempts\. Wait a moment before trying again\./);
+  assert.doesNotMatch(adminJs, /Too many attempts\. Wait a moment or reset your password\./);
+});
+
 test('administrator MFA enrollment and sign-in use accessible inline TOTP forms', () => {
   assert.match(admin, /id="mfa-challenge-form"[^>]*hidden/);
   assert.match(admin, /id="mfa-challenge-code"[^>]*autocomplete="one-time-code"/);
