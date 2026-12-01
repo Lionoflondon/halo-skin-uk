@@ -2,6 +2,12 @@
 
 **Snapshot:** 1 December 2026 (HALO staging Hosting deployed; Google admin login succeeds; MFA-gated data access still incomplete; checkout backend not deployed)
 
+### Branch verification refresh — 1 December 2026
+
+- Current feature branch head is `bbd0307f4b28c523071c5212fc5a0a3a72b4e427`; the latest two commits only correct historical readiness wording and leave the product compliance evidence gaps intact without imposing an owner decision. GitHub Actions `test` runs [46638042567](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46638042567) and [46638050361](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46638050361) passed for that exact head. Local `npm test` passed 119 tests (42 storefront/configuration and 77 Functions); `node --check admin.js` and `git diff --check` passed.
+- PR [#3](https://github.com/Lionoflondon/halo-skin-uk/pull/3) is open, draft, and mergeable at that head. The GitHub connector can read it but rejected the authorized description refresh with HTTP 403 (`Resource not accessible by integration`); its current PR body remains stale and was not changed. This does not affect the passing checks or repository contents.
+- Read-only source inspection confirms the admin password form links an email/password credential only to the approved signed-in HALO admin and supports later email/password sign-in with the existing TOTP challenge. The source feature is not yet on the staging Hosting release; the password has not been set and the browser handoff for password/MFA remains pending. No credential or MFA secret was entered or changed by Codex.
+
 ### Readiness continuation — 1 December 2026
 
 - Hosted login/checkout check in Codex Browser: the live `haloskinuk.com` storefront has no visible customer sign-in control. Add to Bag works, and Checkout opens contact, delivery-address and shipping details; the CIRCUM option is disabled. I stopped before entering customer data or continuing toward payment, so the live payment processor/mode is still unverified. The temporary browser cart item was removed and the bag returned to zero. The staging storefront shows an email/password account panel and states test checkout is not configured; no credentials or account were submitted. Production and staging remain separate HALO Firebase projects; the hosted payment and customer-account paths are not yet accepted.
