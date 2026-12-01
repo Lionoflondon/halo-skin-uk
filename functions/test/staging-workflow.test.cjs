@@ -162,6 +162,19 @@ test('HALO administrator refunds route through the order original tender and exp
   assert.match(admin, /refundButton\.dataset\.paymentProvider === 'roth' \? '\/api\/requestHaloRothRefund' : '\/api\/requestHaloRefund'/);
 });
 
+test('HALO financial reconciliation persists safe exception codes and displays retry counts to admins', () => {
+  const functions = fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8');
+  const report = functions.slice(functions.indexOf('exports.adminFinancialReport ='), functions.indexOf('exports.adminReconcilePendingFinancialEntries ='));
+  const reconcile = functions.slice(functions.indexOf('exports.adminReconcilePendingFinancialEntries ='), functions.indexOf('exports.updateHaloOrder ='));
+  const admin = fs.readFileSync(path.join(__dirname, '../../admin.js'), 'utf8');
+  const financeView = admin.slice(admin.indexOf('async function loadFinancialReport()'), admin.indexOf('async function loadRothSettlements()'));
+  assert.match(report, /haloFinancialExceptionSummary\(entry\)/);
+  assert.match(reconcile, /recordHaloFinancialException\(document\.ref, haloFinancialExceptionCode/);
+  assert.match(reconcile, /lastReconciliationAttemptAt[\s\S]*reconciliationResolvedAt/);
+  assert.match(financeView, /entry\.reconciliationExceptionCode[\s\S]*reconciliationAttemptCount/);
+  assert.doesNotMatch(reconcile, /reconciliationExceptionCode:\s*error\.message|lastReconciliationErrorMessage/);
+});
+
 test('core HALO Functions load without ROTH settings and ROTH endpoints appear as a complete set', () => {
   const functionsDir = path.join(__dirname, '..');
   const probe = "const f=require('./index'); console.log(JSON.stringify({checkout:!!f.createCheckoutSession,customer:!!f.customerOrders,financialReconcile:!!f.adminReconcilePendingFinancialEntries,rothWallet:!!f.rothWallet,rothRewards:!!f.rothIssueReward,rothSettlements:!!f.rothSettlements,rothCheckout:!!f.createRothOrder,rothRefund:!!f.requestHaloRothRefund,orderSecrets:(f.updateHaloOrder.__endpoint.secretEnvironmentVariables||[]).map(item=>item.key)}))";

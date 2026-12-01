@@ -338,8 +338,12 @@ async function loadFinancialReport() {
     ].map(([label, value]) => `<span class="pill">${label}: ${money(Number(value) / 100)}</span>`).join('');
     const entries = result.entries || [];
     $('#finance-entries').innerHTML = entries.length
-      ? entries.map(entry => `<tr><td>${escapeHtml(entry.sourceType)} · ${escapeHtml(entry.sourceId)}</td><td>${escapeHtml(entry.orderId)}</td><td>${money(Number(entry.grossPence) / 100)}</td><td>${entry.feePence === null ? '—' : money(Number(entry.feePence) / 100)}</td><td>${entry.netPence === null ? '—' : money(Number(entry.netPence) / 100)}</td><td>${escapeHtml(entry.reconciliationStatus)}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="empty">No HALO Stripe transactions found.</td></tr>';
+      ? entries.map(entry => {
+        const issue = entry.reconciliationExceptionCode
+          ? `${escapeHtml(entry.reconciliationExceptionCode)} · ${Number(entry.reconciliationAttemptCount) || 0} attempts` : '—';
+        return `<tr><td>${escapeHtml(entry.sourceType)} · ${escapeHtml(entry.sourceId)}</td><td>${escapeHtml(entry.orderId)}</td><td>${money(Number(entry.grossPence) / 100)}</td><td>${entry.feePence === null ? '—' : money(Number(entry.feePence) / 100)}</td><td>${entry.netPence === null ? '—' : money(Number(entry.netPence) / 100)}</td><td>${escapeHtml(entry.reconciliationStatus)}</td><td>${issue}</td></tr>`;
+      }).join('')
+      : '<tr><td colspan="7" class="empty">No HALO Stripe transactions found.</td></tr>';
     $('#reconcile-finance').hidden = Number(result.pendingCount) === 0 && result.complete === true;
     notice.textContent = `${result.reconciledCount} reconciled entries · ${result.pendingCount} pending balance transactions. ${result.complete ? 'Totals include all scanned HALO entries.' : `Only the first ${Number(result.scannedCount) || 0} ledger records were scanned; totals are incomplete.`} Reconciled totals exclude pending entries.`;
   } catch (error) {

@@ -16,6 +16,7 @@ const { customerOrderSummary } = require('./customer-order-core');
 const { AppCheckAccessError, requireVerifiedAppCheck } = require('./request-security-core');
 const { inventoryCountAdjustment, releaseInventory, reserveInventory } = require('./inventory-core');
 const { haloFinancialEntry, pendingHaloFinancialEntry, reconcilePendingHaloFinancialEntry, validateHaloCharge } = require('./halo-financial-core');
+const { haloFinancialExceptionCode, haloFinancialExceptionSummary } = require('./financial-exception-core');
 const { assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, verifyRothBusinessIdentity, verifyRothSettlementIdentity } = require('./roth-merchant-core');
 const { normalizeHaloShippingDetails, processRothOrderPayment, rothOrderFingerprint } = require('./roth-order-core');
 const { isStagingTestCheckoutEnabled } = require('./test-checkout-core');
@@ -102,6 +103,24 @@ async function resolveBalanceTransaction(stripe, source) {
   const id = typeof source?.balance_transaction === 'string' ? source.balance_transaction : '';
   if (!id) return null;
   return stripe.balanceTransactions.retrieve(id);
+}
+async function recordHaloFinancialException(ref, code) {
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) return;
+    const current = snapshot.data();
+    if (current.brand !== 'HALO' || current.store !== 'halo' ||
+        current.stripeAccountId !== ROTHCROSS_STRIPE_TEST_ACCOUNT_ID ||
+        current.reconciliationStatus === 'reconciled') return;
+    const currentAttempts = Number.isSafeInteger(current.reconciliationAttemptCount) && current.reconciliationAttemptCount >= 0
+      ? current.reconciliationAttemptCount : 0;
+    transaction.update(ref, {
+      reconciliationExceptionCode: code,
+      reconciliationAttemptCount: currentAttempts + 1,
+      lastReconciliationAttemptAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
 }
 async function commitReservedInventory(transaction, orderRef, order) {
   if (order.inventoryStatus !== 'reserved') return {};
@@ -735,7 +754,12 @@ exports.adminFinancialReport = onRequest({ region, invoker: 'public', maxInstanc
     response.set('Cache-Control', 'no-store').status(200).json({
       brand: 'HALO', stripeAccountId: ROTHCROSS_STRIPE_TEST_ACCOUNT_ID, currency: 'GBP', complete, scannedCount,
       totals, reconciledCount: reconciled.length, pendingCount: pending.length,
-      entries: recent.map(({ id, orderId, sourceType, sourceId, grossPence, feePence, netPence, reconciliationStatus }) => ({ id, orderId, sourceType, sourceId, grossPence, feePence, netPence, reconciliationStatus }))
+      entries: recent.map(entry => ({
+        id: entry.id, orderId: entry.orderId, sourceType: entry.sourceType, sourceId: entry.sourceId,
+        grossPence: entry.grossPence, feePence: entry.feePence, netPence: entry.netPence,
+        reconciliationStatus: entry.reconciliationStatus,
+        ...haloFinancialExceptionSummary(entry)
+      }))
     });
   } catch (error) {
     if (error instanceof AdminAccessError) return sendError(response, 403, 'admin_access_required', error.message);
@@ -782,9 +806,11 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
         ? /^ch_[A-Za-z0-9]+$/.test(existingEntry.sourceId || '')
         : existingEntry.sourceType === 'refund' && /^re_[A-Za-z0-9]+$/.test(existingEntry.sourceId || '');
       if (!validSource || !/^pi_[A-Za-z0-9]+$/.test(existingEntry.paymentIntentId || '')) {
+        await recordHaloFinancialException(document.ref, haloFinancialExceptionCode({ stage: 'invalid_source_reference' }));
         deferredCount += 1;
         continue;
       }
+      let failureStage = 'stripe_source_lookup';
       try {
         const [source, paymentIntent] = await Promise.all([
           existingEntry.sourceType === 'charge'
@@ -792,11 +818,14 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
             : stripe.refunds.retrieve(existingEntry.sourceId),
           stripe.paymentIntents.retrieve(existingEntry.paymentIntentId)
         ]);
+        failureStage = 'balance_transaction_lookup';
         const balanceTransaction = await resolveBalanceTransaction(stripe, source);
         if (!balanceTransaction) {
+          await recordHaloFinancialException(document.ref, haloFinancialExceptionCode({ stage: 'balance_transaction_pending' }));
           unresolvedCount += 1;
           continue;
         }
+        failureStage = 'source_validation';
         const reconciledEntry = reconcilePendingHaloFinancialEntry({
           existingEntry, source, paymentIntent, balanceTransaction,
           stripeAccountId: ROTHCROSS_STRIPE_TEST_ACCOUNT_ID
@@ -809,12 +838,22 @@ exports.adminReconcilePendingFinancialEntries = onRequest({ region, invoker: 'pu
           if (current.reconciliationStatus !== 'pending_balance_transaction' ||
               current.sourceId !== existingEntry.sourceId || current.paymentIntentId !== existingEntry.paymentIntentId ||
               current.orderId !== existingEntry.orderId || current.grossPence !== existingEntry.grossPence) return 'changed';
-          transaction.update(document.ref, { ...reconciledEntry, updatedAt: FieldValue.serverTimestamp() });
+          const currentAttempts = Number.isSafeInteger(current.reconciliationAttemptCount) && current.reconciliationAttemptCount >= 0
+            ? current.reconciliationAttemptCount : 0;
+          transaction.update(document.ref, {
+            ...reconciledEntry,
+            reconciliationExceptionCode: null,
+            reconciliationAttemptCount: currentAttempts + 1,
+            lastReconciliationAttemptAt: FieldValue.serverTimestamp(),
+            reconciliationResolvedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp()
+          });
           return 'reconciled';
         });
         if (outcome === 'reconciled' || outcome === 'already_reconciled') reconciledCount += 1;
         else skippedCount += 1;
-      } catch (_) {
+      } catch (error) {
+        await recordHaloFinancialException(document.ref, haloFinancialExceptionCode({ stage: failureStage, error }));
         deferredCount += 1;
       }
     }
@@ -1168,7 +1207,16 @@ exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 1, 
         const [eventSnapshot, ledgerSnapshot] = await Promise.all([transaction.get(eventRef), transaction.get(ledgerRef)]);
         if (!eventSnapshot.exists) transaction.create(eventRef, { type: event.type, orderId, status: 'processed', createdAt: FieldValue.serverTimestamp() });
         if (!ledgerSnapshot.exists || (ledgerSnapshot.data().reconciliationStatus !== 'reconciled' && ledgerEntry.reconciliationStatus === 'reconciled')) {
-          transaction.set(ledgerRef, { ...ledgerEntry, recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+          const previous = ledgerSnapshot.exists ? ledgerSnapshot.data() : {};
+          const attempts = Number.isSafeInteger(previous.reconciliationAttemptCount) && previous.reconciliationAttemptCount >= 0
+            ? previous.reconciliationAttemptCount : 0;
+          transaction.set(ledgerRef, {
+            ...ledgerEntry, reconciliationAttemptCount: attempts,
+            reconciliationExceptionCode: ledgerEntry.reconciliationStatus === 'reconciled' ? null : ledgerEntry.reconciliationExceptionCode,
+            ...(previous.reconciliationStatus === 'pending_balance_transaction' && ledgerEntry.reconciliationStatus === 'reconciled'
+              ? { reconciliationResolvedAt: FieldValue.serverTimestamp() } : {}),
+            recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
         }
       });
     } else if (event.type === 'charge.refunded') {
@@ -1205,7 +1253,16 @@ exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 1, 
           financialEntries.forEach((entry, index) => {
             const existing = ledgerSnapshots[index];
             if (!existing.exists || (existing.data().reconciliationStatus !== 'reconciled' && entry.data.reconciliationStatus === 'reconciled')) {
-              transaction.set(entry.ref, { ...entry.data, recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+              const previous = existing.exists ? existing.data() : {};
+              const attempts = Number.isSafeInteger(previous.reconciliationAttemptCount) && previous.reconciliationAttemptCount >= 0
+                ? previous.reconciliationAttemptCount : 0;
+              transaction.set(entry.ref, {
+                ...entry.data, reconciliationAttemptCount: attempts,
+                reconciliationExceptionCode: entry.data.reconciliationStatus === 'reconciled' ? null : entry.data.reconciliationExceptionCode,
+                ...(previous.reconciliationStatus === 'pending_balance_transaction' && entry.data.reconciliationStatus === 'reconciled'
+                  ? { reconciliationResolvedAt: FieldValue.serverTimestamp() } : {}),
+                recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+              }, { merge: true });
             }
           });
           return;
@@ -1235,7 +1292,16 @@ exports.stripeWebhook = onRequest({ region, invoker: 'public', maxInstances: 1, 
         financialEntries.forEach((entry, index) => {
           const existing = ledgerSnapshots[index];
           if (!existing.exists || (existing.data().reconciliationStatus !== 'reconciled' && entry.data.reconciliationStatus === 'reconciled')) {
-            transaction.set(entry.ref, { ...entry.data, recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+            const previous = existing.exists ? existing.data() : {};
+            const attempts = Number.isSafeInteger(previous.reconciliationAttemptCount) && previous.reconciliationAttemptCount >= 0
+              ? previous.reconciliationAttemptCount : 0;
+            transaction.set(entry.ref, {
+              ...entry.data, reconciliationAttemptCount: attempts,
+              reconciliationExceptionCode: entry.data.reconciliationStatus === 'reconciled' ? null : entry.data.reconciliationExceptionCode,
+              ...(previous.reconciliationStatus === 'pending_balance_transaction' && entry.data.reconciliationStatus === 'reconciled'
+                ? { reconciliationResolvedAt: FieldValue.serverTimestamp() } : {}),
+              recordedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+            }, { merge: true });
           }
         });
         if (!eventSnapshot.exists) transaction.create(eventRef, {
