@@ -35,6 +35,6 @@ Review date: 20 November 2026. This report records the work completed in this wo
 6. Finish customer account authentication and order history, email notifications, stock reservation/adjustment ledger and secure admin roles/MFA; verify cancellation and refund policy handling.
 7. Configure project monitoring and alert routing, a backup schedule with restore proof, least-privilege identities, dependency controls, GitHub environment reviewers/branch protection, and a rollback procedure.
 8. Complete keyboard/screen-reader accessibility review and hosted end-to-end acceptance.
-9. Supply and review the skincare safety assessments, Responsible Person details, Product Information Files, ingredients, final labels, OPSS notifications, claims substantiation and batch traceability listed in [the compliance register](SKINCARE_COMPLIANCE_REGISTER.md). Products remain on hold until evidence is reviewed and approved.
+9. Track the skincare safety assessments, Responsible Person details, Product Information Files, ingredients, final labels, OPSS notifications, claims substantiation and batch traceability listed in [the compliance register](SKINCARE_COMPLIANCE_REGISTER.md). The evidence status is not a commercial readiness decision; only the owner determines whether products are ready for sale. Do not claim a product is legally compliant without supporting evidence.
 
 No live Stripe payments, real customer balances or production deployment were activated.

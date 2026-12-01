@@ -623,6 +623,8 @@ The manual HALO staging workflow now has independent `hosting-only` and `full-st
 
 ### HALO staging commercial hold deployment — 29 November 2026
 
+> Historical record: the storefront state described below was later superseded by the owner's direction that checkout remain available with test-mode payments only. This does not set current commercial readiness; that decision belongs to the owner.
+
 - Pushed commit `bcf10ddc19ec525758ad14d2c667977eb213b263` to `codex/halo-stage4`; GitHub Actions run [46286139292](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46286139292) completed successfully with Hosting-only deployment to `halo-skin-uk-stg`.
 - Verified [the hosted staging storefront](https://halo-skin-uk-stg.web.app/#shop) in Codex Browser. At that dated observation it displayed the previous commercial launch hold and staging-preview language, with all four purchase buttons disabled. No synthetic order or payment was submitted. Production remained untouched. This observation is historical and is superseded by the owner's 30 November direction to keep the store, Add to Bag and checkout available while using Stripe test mode only.
 - Deployment logs warned that API rewrites have no deployed Functions endpoints. No customer, admin, checkout, webhook, refund, ROTH or CIRCUM hosted journey can therefore be treated as accepted. This is a successful static Hosting deployment only.
