@@ -216,6 +216,13 @@ test('HALO staging deploy verifies pre-provisioned secrets without reading or co
   assert.doesNotMatch(workflow, /gcloud secrets versions access|STRIPE_SECRET_KEY: \$\{\{ secrets\./);
 });
 
+test('HALO staging secret preflight gives metadata-only IAM guidance and never requests secret access', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/deploy-staging.yml'), 'utf8');
+  assert.match(workflow, /Cannot inspect \$name metadata; the deploy identity needs secretmanager\.secrets\.get on this staging secret/);
+  assert.match(workflow, /Cannot inspect \$name version metadata; the deploy identity needs secretmanager\.versions\.list on this staging secret/);
+  assert.doesNotMatch(workflow, /secretmanager\.versions\.access/);
+});
+
 test('backend smoke and full staging check hosted API gates without submitting order or payment data', () => {
   assert.match(workflow, /inputs\.scope == 'functions-smoke' \|\| inputs\.scope == 'full-staging'[\s\S]*node scripts\/verify-halo-staging\.mjs/);
   const smoke = fs.readFileSync(path.join(__dirname, '../../scripts/verify-halo-staging.mjs'), 'utf8');

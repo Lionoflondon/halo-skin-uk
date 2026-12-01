@@ -38,6 +38,18 @@ Proposed boundary: create a staging custom role containing only those three perm
 - GitHub repository environment `halo-staging` now has `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT=halo-functions-runtime@halo-skin-uk-stg.iam.gserviceaccount.com`.
 - Full-staging deployment was not dispatched. Its workflow additionally requires `HALO_FIREBASE_APPCHECK_SITE_KEY`, and App Check registration/cost bound remain unresolved. Existing £10 budget notifications are alerts, not a hard spending cap.
 
+## Stripe-secret metadata preflight — approval pending
+
+The protected `functions-smoke` workflow on `codex/halo-stage4` stopped before deployment on 1 December 2026. GitHub run [46644713427](https://github.com/Lionoflondon/halo-skin-uk/actions/runs/46644713427) authenticated as `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` but was denied `secretmanager.secrets.get` while checking `STRIPE_SECRET_KEY` replication metadata. No function was deployed. The runtime identity's secret-access grants do not give the deploy identity metadata visibility.
+
+Proposed additional staging-only access, not applied:
+
+- Create custom role `projects/halo-skin-uk-stg/roles/haloStripeSecretMetadataReader` with only `secretmanager.secrets.get` and `secretmanager.versions.list`.
+- Bind that role to `halo-github-deploy@halo-skin-uk-stg.iam.gserviceaccount.com` on only the `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` Secret Manager resources.
+- Do not grant `secretmanager.versions.access`, Secret Accessor, project-wide Secret Manager Viewer, or access to other brands' or HALO ROTH secrets.
+
+This lets the workflow verify London replication and that at least one secret version is enabled without reading payloads. The owner must approve this additional IAM scope before it can be applied. The workflow now reports the exact missing metadata permission and remains fail-closed.
+
 - Firebase documents that default Functions service accounts carry broad permissions and that a custom runtime service account can be configured with `serviceAccount`: [Manage functions](https://firebase.google.com/docs/functions/manage-functions#set-service-account).
 - Google documents the Cloud Functions IAM roles and permissions: [Cloud Functions IAM roles](https://docs.cloud.google.com/functions/docs/reference/iam/roles).
 - Google documents that configuring unauthenticated invocation requires `cloudfunctions.functions.setIamPolicy`, which is included in Cloud Functions Admin: [Authorize access with IAM](https://docs.cloud.google.com/functions/docs/securing/managing-access-iam#at_deployment).

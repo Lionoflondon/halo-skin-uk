@@ -132,13 +132,23 @@ jobs:
           verify_london_secret() {
             local name="$1"
             local locations
-            locations="$(gcloud secrets describe "$name" --project "$PROJECT_ID" --format='value(replication.userManaged.replicas.location)' | tr '\n' ',')"
+            if ! locations="$(gcloud secrets describe "$name" --project "$PROJECT_ID" --format='value(replication.userManaged.replicas.location)' 2>/dev/null | tr '\n' ',')"; then
+              echo "Cannot inspect $name metadata; the deploy identity needs secretmanager.secrets.get on this staging secret." >&2
+              return 1
+            fi
+            if [[ -z "$locations" ]]; then
+              echo "$name is missing or does not use London-only replication." >&2
+              return 1
+            fi
             if [[ "$locations" != "europe-west2," ]]; then
               echo "$name is missing or does not use London-only replication." >&2
               return 1
             fi
             local enabled_version
-            enabled_version="$(gcloud secrets versions list "$name" --project "$PROJECT_ID" --filter='state=ENABLED' --format='value(name)' | head -n 1)"
+            if ! enabled_version="$(gcloud secrets versions list "$name" --project "$PROJECT_ID" --filter='state=ENABLED' --format='value(name)' 2>/dev/null | head -n 1)"; then
+              echo "Cannot inspect $name version metadata; the deploy identity needs secretmanager.versions.list on this staging secret." >&2
+              return 1
+            fi
             if [[ -z "$enabled_version" ]]; then
               echo "$name has no enabled version." >&2
               return 1
