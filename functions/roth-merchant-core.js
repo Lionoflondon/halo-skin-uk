@@ -20,6 +20,15 @@ function verifyRothBusinessIdentity(actualBusinessId, expectedBusinessId, { requ
   return expectedBusinessId;
 }
 
+function verifyRothSettlementIdentity(item, expectedBusinessId) {
+  if (typeof expectedBusinessId !== 'string' || !expectedBusinessId.trim()) throw new Error('HALO ROTH business identity is not configured.');
+  if (!item || typeof item !== 'object') throw new Error('ROTH returned an invalid settlement record.');
+  if (item.businessId !== expectedBusinessId && item.issuingEntityId !== expectedBusinessId) {
+    throw new Error('ROTH returned a settlement outside the HALO merchant scope.');
+  }
+  return item;
+}
+
 function assertHaloRothStagingApiOrigin(value) {
   let parsed;
   try { parsed = new URL(value); } catch (_) { throw new Error('HALO ROTH requires the verified ROTH staging API origin.'); }
@@ -153,4 +162,4 @@ function haloRothIntegration(client) {
   };
 }
 
-module.exports = { HALO_ROTH_STAGING_API_ORIGIN, assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, integrationReference, verifyRothBusinessIdentity };
+module.exports = { HALO_ROTH_STAGING_API_ORIGIN, assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, integrationReference, verifyRothBusinessIdentity, verifyRothSettlementIdentity };

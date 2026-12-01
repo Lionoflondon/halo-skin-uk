@@ -16,7 +16,7 @@ const { customerOrderSummary } = require('./customer-order-core');
 const { AppCheckAccessError, requireVerifiedAppCheck } = require('./request-security-core');
 const { inventoryCountAdjustment, releaseInventory, reserveInventory } = require('./inventory-core');
 const { haloFinancialEntry, pendingHaloFinancialEntry, reconcilePendingHaloFinancialEntry, validateHaloCharge } = require('./halo-financial-core');
-const { assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, verifyRothBusinessIdentity } = require('./roth-merchant-core');
+const { assertHaloRothStagingApiOrigin, createRothMerchantClient, haloRothIntegration, verifyRothBusinessIdentity, verifyRothSettlementIdentity } = require('./roth-merchant-core');
 const { normalizeHaloShippingDetails, processRothOrderPayment, rothOrderFingerprint } = require('./roth-order-core');
 const { isStagingTestCheckoutEnabled } = require('./test-checkout-core');
 const { logHaloServerFailure } = require('./observability-core');
@@ -566,7 +566,7 @@ exports.rothSettlements = onRequest({ region, invoker: 'public', maxInstances: 1
     await requireHaloAdmin(request);
     const result = await rothIntegration().settlements();
     if (Array.isArray(result.items)) {
-      for (const item of result.items) verifyRothBusinessIdentity(item.businessId, rothBusinessId.value(), { requireActual: true });
+      for (const item of result.items) verifyRothSettlementIdentity(item, rothBusinessId.value());
     }
     const items = Array.isArray(result.items) ? result.items.slice(0, 500).map(item => ({
       id: String(item.id || ''), businessId: String(item.businessId || ''),
