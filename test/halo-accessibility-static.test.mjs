@@ -55,6 +55,11 @@ test('admin section navigation exposes tab state and arrow-key movement', () => 
   assert.match(admin, /admin\.js\?v=12/);
 });
 
+test('HALO admin login explains the administrator Google-only sign-in method', () => {
+  assert.match(admin, /administrator account currently uses Google sign-in only/);
+  assert.match(admin, /add a password from the Account tab/);
+});
+
 test('administrator MFA enrollment and sign-in use accessible inline TOTP forms', () => {
   assert.match(admin, /id="mfa-challenge-form"[^>]*hidden/);
   assert.match(admin, /id="mfa-challenge-code"[^>]*autocomplete="one-time-code"/);
