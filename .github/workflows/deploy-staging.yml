@@ -88,7 +88,7 @@ jobs:
             const functionEnv = [
               `HALO_SITE_URL=${stagingUrl}`,
               `HALO_CHECKOUT_ALLOWED_ORIGINS=${stagingUrl},https://haloskinuk.com,https://www.haloskinuk.com`,
-              'HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED=true',
+              'HALO_TEST_CHECKOUT_ENABLED=true',
               `HALO_FUNCTIONS_RUNTIME_SERVICE_ACCOUNT=${runtimeServiceAccount}`
             ];
             if (rothConfigured) functionEnv.push(

@@ -72,8 +72,8 @@ test('hosting-only releases keep payments closed until the full staging configur
   const functions = fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8');
   assert.match(workflow, /required\.push\('APPCHECK_SITE_KEY'\)/);
   assert.match(workflow, /HALO_HOSTED_CHECKOUT_ENABLED = \$\{JSON\.stringify\(fullStaging\)\}/);
-  assert.match(workflow, /HALO_SYNTHETIC_STAGING_CHECKOUT_ENABLED=true/);
-  assert.match(functions, /if \(!isSyntheticStagingCheckoutEnabled\([\s\S]*'checkout_disabled'/);
+  assert.match(workflow, /HALO_TEST_CHECKOUT_ENABLED=true/);
+  assert.match(functions, /if \(!isStagingTestCheckoutEnabled\([\s\S]*'checkout_disabled'/);
   const cardCheckout = functions.slice(functions.indexOf('exports.createCheckoutSession ='), functions.indexOf('exports.customerOrders ='));
   const rothCheckout = functions.slice(functions.indexOf('exports.createRothOrder ='), functions.indexOf('exports.rothIssueReward ='));
   assert.ok(cardCheckout.indexOf("'checkout_disabled'") < cardCheckout.indexOf('db.runTransaction'));

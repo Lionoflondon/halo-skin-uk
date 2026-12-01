@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { isStorefrontCartEnabled, isSyntheticStagingSalesEnabled, isTestCheckoutEnabled } from '../sales-mode.mjs';
+import { isStorefrontCartEnabled, isTestCheckoutEnabled } from '../sales-mode.mjs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const firebaseConfig = readFileSync(new URL('../firebase-config.js', import.meta.url), 'utf8');
@@ -14,15 +14,15 @@ const configuredStaging = {
   appCheckSiteKey: 'recaptcha-site-key'
 };
 
-test('synthetic sales require the exact isolated HALO staging host, project, App Check and checkout flag', () => {
-  assert.equal(isSyntheticStagingSalesEnabled(configuredStaging), true);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, hostname: 'HALO-SKIN-UK-STG.WEB.APP' }), true);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, hostname: 'haloskinuk.com' }), false);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, hostname: 'halo-skin-uk.web.app' }), false);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, projectId: 'halo-skin-uk' }), false);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, checkoutEnabled: false }), false);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, appCheckSiteKey: '' }), false);
-  assert.equal(isSyntheticStagingSalesEnabled({ ...configuredStaging, appCheckSiteKey: undefined }), false);
+test('staging checkout requires the exact HALO staging host, project, App Check and checkout flag', () => {
+  assert.equal(isTestCheckoutEnabled(configuredStaging), true);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, hostname: 'HALO-SKIN-UK-STG.WEB.APP' }), true);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, hostname: 'haloskinuk.com' }), false);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, hostname: 'halo-skin-uk.web.app' }), false);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, projectId: 'halo-skin-uk' }), false);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, checkoutEnabled: false }), false);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, appCheckSiteKey: '' }), false);
+  assert.equal(isTestCheckoutEnabled({ ...configuredStaging, appCheckSiteKey: undefined }), false);
 });
 
 test('production-domain checkout can only use an explicitly enabled HALO staging test backend', () => {

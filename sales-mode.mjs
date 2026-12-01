@@ -19,9 +19,3 @@ export function isTestCheckoutEnabled({ hostname, projectId, checkoutEnabled, ap
   if (stagingHosts.has(host)) return true;
   return productionStoreHosts.has(host) && productionTestModeEnabled === true;
 }
-
-export function isSyntheticStagingSalesEnabled({ hostname, projectId, checkoutEnabled, appCheckSiteKey }) {
-  return stagingHosts.has(String(hostname || '').toLowerCase()) &&
-    projectId === 'halo-skin-uk-stg' && checkoutEnabled === true &&
-    typeof appCheckSiteKey === 'string' && appCheckSiteKey.trim().length > 0;
-}
